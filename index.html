@@ -156,6 +156,34 @@ input[type=text]{font:inherit;border:2px solid var(--glasrand);background:rgba(0
 .ende .mgross svg{width:90px;height:90px}
 .fehlz.zuviel{background:#ff6b6b;border-color:#ff6b6b;color:#fff}
 </style>
+<!-- Mathe-Base: Zurück-Knopf zur Trainer-Klassenseite -->
+<style id="mb-zurueck-style">
+#mb-leiste{display:block;width:100%;box-sizing:border-box;padding:8px 10px 6px;margin:0;text-align:left;position:relative;z-index:50}
+#mb-zurueck{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(10,8,40,.9);color:#fff !important;border:1.5px solid rgba(94,228,255,.85);box-shadow:0 0 10px rgba(94,228,255,.45);font:700 14px/1 "Segoe UI",system-ui,-apple-system,sans-serif;text-decoration:none !important;letter-spacing:0;text-transform:none;cursor:pointer}
+#mb-zurueck:hover{background:rgba(30,30,90,.95)}
+#mb-zurueck:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+@media print{#mb-leiste{display:none}}
+</style>
+<script id="mb-zurueck-script">
+(function(){
+  var K='mbTrainerKlasse', ziel='https://frauklugmann.github.io/trainer/';
+  try{
+    var m=(document.referrer||'').match(/^https:\/\/frauklugmann\.github\.io\/trainer\/(klasse\d+|oberstufe)\/?/);
+    if(m){sessionStorage.setItem(K,'https://frauklugmann.github.io/trainer/'+m[1]+'/');}
+    var s=sessionStorage.getItem(K); if(s){ziel=s;}
+  }catch(e){}
+  function einbauen(){
+    if(document.getElementById('mb-leiste')) return;
+    var leiste=document.createElement('div'); leiste.id='mb-leiste';
+    var a=document.createElement('a'); a.id='mb-zurueck'; a.href=ziel;
+    a.setAttribute('aria-label','Zurück zur Trainer-Übersicht deiner Klasse');
+    a.textContent='← Zurück';
+    leiste.appendChild(a);
+    document.body.insertBefore(leiste, document.body.firstChild);
+  }
+  if(document.body){einbauen();}else{document.addEventListener('DOMContentLoaded',einbauen);}
+})();
+</script>
 </head><body>
 <svg id="himmel" aria-hidden="true"></svg>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
