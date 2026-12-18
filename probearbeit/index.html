@@ -1,0 +1,883 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Probearbeit Prozentrechnung</title>
+<link rel="apple-touch-icon" href="https://frauklugmann.github.io/trainer/apple-touch-icon.png">
+<style>
+/* Layout: Levelspiel in der Shopping-Mall am Abend. Startseite = Level-Pfad, Spielfeld = weiße Aufgabenkarte, Sterne fliegen zum Zähler oben */
+:root{
+  color-scheme:dark;
+  --nacht1:#2b1745; --nacht2:#3d1d56; --nacht3:#4a2152;
+  --text:#ffffff; --leise:#e2c6ee; --glas:rgba(255,255,255,.08); --glasrand:rgba(255,255,255,.2);
+  --gold:#ffd54a; --goldd:#f29a00; --gruen:#00a97e; --gruend:#00694e;
+  --karte:#ffffff; --tinte:#111111; --ok:#1b7a3e; --okbg:#e3f5e9; --err:#b3261e; --errbg:#fdecea;
+  --font:Arial,"Liberation Sans",Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--nacht1)}
+body{margin:0;min-height:100vh;color:var(--text);font-family:var(--font);font-size:18px;line-height:1.45;
+  background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/34px 34px,radial-gradient(700px 380px at 90% -5%,rgba(255,120,190,.40) 0%,transparent 60%),radial-gradient(600px 360px at 5% 105%,rgba(80,200,220,.22) 0%,transparent 60%),linear-gradient(180deg,var(--nacht1) 0%,var(--nacht2) 55%,var(--nacht3) 100%);background-attachment:fixed;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 28px}
+#himmel{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.schule{font-size:.75rem;letter-spacing:.14em;color:var(--leise)}
+h1{margin:2px 0 0;font-size:clamp(1.7rem,4.5vw,2.5rem);line-height:1.1}
+h1 span{color:var(--gold)}
+.zaehler{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 16px;font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums;transition:transform .25s}
+.zaehler svg{width:28px;height:28px}
+.zaehlwerk{display:flex;gap:10px;flex-wrap:wrap}
+.bonus{display:inline-flex;align-items:center;gap:3px;font-size:.85rem;font-weight:700;color:#1b2559;background:#ffe98a;border-radius:999px;padding:2px 9px}
+.topf{display:flex;align-items:center;gap:6px;justify-content:center;color:#1b2559;font-size:.95rem}
+.topf i{width:16px;height:16px;border-radius:50%;border:2px solid #f2a900;display:inline-block}
+.topf i.voll{background:#ffd23f}
+.topf svg{width:30px;height:30px}
+.mflug{position:fixed;left:50%;top:45%;width:200px;height:200px;margin:-100px 0 0 -100px;z-index:50;pointer-events:none;perspective:600px}
+.mflug svg{width:100%;height:100%;filter:drop-shadow(0 0 22px rgba(255,213,74,.9))}
+.zaehler.puls{transform:scale(1.25);box-shadow:0 0 30px rgba(255,213,74,.7)}
+.sub{color:#f1e2f6;margin:0}
+#app{display:flex;flex-direction:column;gap:18px}
+/* Level-Pfad */
+.levels{position:relative;display:flex;flex-direction:column;gap:20px;padding-left:66px}
+.levels:before{content:"";position:absolute;left:28px;top:36px;bottom:36px;border-left:4px dashed rgba(255,255,255,.25)}
+.lv{position:relative;border-radius:20px;padding:16px 20px;background:var(--glas);border:1.5px solid var(--glasrand)}
+.lv .badge{position:absolute;left:-66px;top:14px;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.5rem;background:#5a2f74;border:3px solid rgba(255,255,255,.35)}
+.lv.aktiv{background:linear-gradient(135deg,rgba(255,213,74,.16),rgba(0,169,126,.14));border:2px solid var(--gold);box-shadow:0 0 40px rgba(255,213,74,.22)}
+.lv.aktiv .badge{background:var(--gold);color:#1b2559;border-color:#fff}
+.lv.zu{opacity:.62}
+.lvkopf{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tag{font-size:.8rem;letter-spacing:.18em;color:var(--gold);font-weight:700}
+.lvkopf h2{margin:2px 0 0;font-size:1.45rem;text-wrap:balance}
+.lv.zu h2{color:#e6d3ef}
+.klein{font-size:.85rem;color:var(--leise)}
+.zahl{display:flex;align-items:center;gap:6px;color:#f5eafa;font-size:.95rem}
+.zahl svg{width:20px;height:20px}
+.bahn{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.bahn .linie{position:absolute;left:12.5%;right:12.5%;top:41px;height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+.bahn .linie i{display:block;height:100%;border-radius:3px;background:var(--gold)}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;min-width:0}
+.kreis{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;font-weight:800;background:#5a2f74;border:4px solid rgba(255,255,255,.3);color:#fff;padding:0;cursor:pointer}
+.node.fertig .kreis{background:radial-gradient(circle at 35% 30%,#ffe98a,#f5b400);color:#5a3b00;border-color:#fff3c4}
+.node.jetzt .kreis{background:#fff;color:#1b2559;border-color:var(--gold);box-shadow:0 0 0 8px rgba(255,213,74,.25),0 0 30px rgba(255,213,74,.7);animation:puls 2s ease-in-out infinite}
+.node.zu .kreis{background:#3a1d4e;color:#a98bbd;cursor:not-allowed}
+@keyframes puls{50%{box-shadow:0 0 0 14px rgba(255,213,74,.12),0 0 40px rgba(255,213,74,.9)}}
+.node b{font-size:1rem}
+.sterne{display:flex;gap:3px}
+.sterne svg{width:28px;height:28px}
+.btn{font:inherit;cursor:pointer;border:0;background:var(--gruen);color:#fff;font-weight:800;font-size:1rem;border-radius:999px;padding:9px 22px;box-shadow:0 5px 0 var(--gruend);touch-action:manipulation}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--gruend)}
+.btn.hell{background:rgba(255,255,255,.14);box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.btn.gold{background:var(--gold);color:#1b2559;box-shadow:0 5px 0 #b88a00}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.boss{background:linear-gradient(135deg,rgba(220,60,60,.22),rgba(255,213,74,.10));border:1.5px dashed rgba(255,120,120,.7)}
+.boss .badge{background:#7a1f2b}
+.boss.aktiv{border:2px solid #ff7a7a;box-shadow:0 0 40px rgba(255,90,90,.3)}
+.boss.aktiv .badge{background:#d23a3a;color:#fff}
+.bossrow{display:flex;align-items:center;gap:16px;margin-top:12px;flex-wrap:wrap}
+details{border:1.5px dashed var(--glasrand);border-radius:12px;padding:8px 14px;color:var(--leise)}
+summary{cursor:pointer}
+.lehrer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+input[type=text]{font:inherit;border:2px solid var(--glasrand);background:rgba(0,0,0,.25);color:#fff;border-radius:10px;padding:8px 12px;width:12em;max-width:100%}
+.msg{font-size:.9rem}
+/* Spielfeld */
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.bar .titel{font-weight:700}
+.bar .titel small{display:block;font-weight:400;color:var(--leise);font-size:.85rem}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+.dot.ok{background:#3fd08a;border-color:#3fd08a} .dot.err{background:#ff6b6b;border-color:#ff6b6b} .dot.now{border-color:var(--gold);box-shadow:0 0 10px var(--gold)}
+.card{position:relative;background:var(--karte);color:var(--tinte);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.frage{font-size:1.3rem;font-weight:700;margin:0}
+.fig{display:flex;justify-content:center}
+.fig svg{width:100%;max-width:460px;height:auto}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.opts button{font:inherit;cursor:pointer;padding:14px 10px;font-size:1.1rem;font-weight:700;border:2.5px solid #1b2559;border-radius:14px;background:#fff;color:#1b2559;box-shadow:0 4px 0 #1b2559;touch-action:manipulation}
+.opts button:disabled{cursor:default}
+.opts button.richtig{background:var(--okbg);border-color:var(--ok);color:var(--ok);box-shadow:0 4px 0 var(--ok)}
+.opts button.falsch{background:var(--errbg);border-color:var(--err);color:var(--err);box-shadow:0 4px 0 var(--err)}
+.num{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:1.2rem}
+.num input{font:inherit;font-size:1.3rem;width:6em;text-align:center;border:2.5px solid #1b2559;border-radius:12px;padding:8px;color:#111;background:#fff}
+.fb{padding:12px 16px;font-weight:700;border-radius:12px}
+.fb.ok{background:var(--okbg);color:var(--ok)} .fb.err{background:var(--errbg);color:var(--err)}
+
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.ende{align-items:center;text-align:center}
+.ende .gross{display:flex;gap:10px}
+.ende .gross svg{width:64px;height:64px}
+.ende .frage{color:#1b2559}
+/* Sternflug */
+.flug{position:fixed;left:50%;top:45%;width:170px;height:170px;margin:-85px 0 0 -85px;z-index:50;pointer-events:none;filter:drop-shadow(0 0 25px rgba(255,213,74,.9))}
+.glitzer{position:fixed;z-index:49;width:10px;height:10px;border-radius:50%;background:#fff3b0;pointer-events:none;box-shadow:0 0 12px #ffd54a}
+.banner{background:linear-gradient(90deg,var(--gold),#ffe98a);color:#1b2559;font-weight:800;border-radius:14px;padding:10px 16px;text-align:center}
+.fuss{text-align:right;color:var(--leise);font-size:.82rem;font-style:italic;margin:6px 0 0}
+@media (max-width:640px){
+  .bahn{grid-template-columns:repeat(2,minmax(0,1fr))}.bahn .linie{display:none}
+  .levels{padding-left:0}.levels:before{display:none}.lv .badge{position:static;width:44px;height:44px;font-size:1.1rem;margin-bottom:8px}
+  .kreis{width:72px;height:72px;font-size:1.3rem}
+  .lv.master .bahn{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em;font-size:.95em}
+.fr span:first-child{border-bottom:2px solid currentColor;padding:0 .15em}
+.frage .fr{font-size:1em}
+.cG{color:#1565C0}.cW{color:#C2410C}.cP{color:#2e7d32}
+.num .einheit{font-weight:700}
+.opts button.gelb{background:#FFF3B0;border-color:#C99700;color:#7a5a00;box-shadow:0 4px 0 #C99700}
+.num input.gelb{background:#FFF3B0;border-color:#C99700}
+.fb.hinweis{background:#FFF3B0;color:#7a5a00}
+.fb > span{display:block;font-weight:400;color:var(--tinte);margin-top:4px}
+.fb span.fr{display:inline-flex;margin:0 .12em}.fb .fr span{display:block;margin:0}
+.form{display:flex;flex-direction:column;gap:16px;font-size:1.25rem}
+.glw,.glx{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.glb{display:inline-flex;flex-direction:column;align-items:center;gap:6px;font-weight:700}
+.glb .oben{border-bottom:3px solid #111;padding:0 6px 8px}
+.glb > span:last-child{min-height:52px;display:flex;align-items:center;gap:6px}
+.gleich{font-size:1.6rem;font-weight:700}
+.form input.fx{font:inherit;font-size:1.25rem;width:5em;text-align:center;border:2.5px solid #1b2559;border-radius:12px;padding:6px;color:#111;background:#fff}
+.form input.fx.satz{display:block;width:100%;box-sizing:border-box;text-align:left;margin-top:6px;font-weight:400}
+.form input.fx.gelb{background:#FFF3B0;border-color:#C99700}
+.form input.fx.gut{background:var(--okbg);border-color:var(--ok)}
+.form input.fx.schlecht{background:var(--errbg);border-color:var(--err)}
+.form .einheit,.satzlab{font-weight:700}
+.dot.gelb{background:#ffd54a;border-color:#ffd54a}
+.fehlz{font-weight:700;font-size:.95rem;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.3);border-radius:999px;padding:5px 14px}
+.lv.master,.lv.master.aktiv{background:#141014;border:2px solid #d4af37;box-shadow:0 0 40px rgba(212,175,55,.22)}
+.lv.master .badge{background:#d4af37;color:#2a1e00;border-color:#f5d77a}
+.master .tag{color:#d4af37;letter-spacing:.22em}
+.master h2,.master.zu h2{color:#f5d77a}
+.master .klein{color:#cbb98a}
+.master .zahl{color:#f5d77a}
+.master .bahn{grid-template-columns:repeat(5,minmax(0,1fr))}
+.master .bahn .linie{left:10%;right:10%;background:#4a3d2a}
+.master .bahn .linie i{background:#d4af37}
+.master .node.fertig .kreis{background:radial-gradient(circle at 35% 30%,#fff3c4,#d4af37);color:#2a1e00;border-color:#fff3c4}
+.master .node.jetzt .kreis{background:#fff;color:#141014;border-color:#d4af37;box-shadow:0 0 0 8px rgba(212,175,55,.25),0 0 30px rgba(212,175,55,.7)}
+.master .node.zu .kreis{background:#2a2228;color:#8a7a6a;border-color:#5a4a3a}
+.master .btn{background:#d4af37;color:#2a1e00;box-shadow:0 5px 0 #8a6d14}
+.mcred{display:flex;align-items:center;gap:4px;color:#f5d77a;font-weight:700}
+.mcred svg{width:32px;height:32px}
+.ende .mgross svg{width:90px;height:90px}
+.fehlz.zuviel{background:#ff6b6b;border-color:#ff6b6b;color:#fff}
+/* ===== Probearbeit ===== */
+#zur{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(10,8,40,.9);color:#fff;border:1.5px solid rgba(94,228,255,.85);box-shadow:0 0 10px rgba(94,228,255,.45);font:700 14px/1 Arial,sans-serif;text-decoration:none;align-self:flex-start}
+.lhwahl{display:flex;flex-direction:column;gap:18px;padding-left:66px}
+.lv .lvkopf h2{font-size:1.35rem}
+.lv button[disabled]{opacity:.5;cursor:not-allowed}
+.info{background:#fff8dc;color:#3a2f00;border-left:6px solid #d4a017;border-radius:12px;padding:12px 16px;font-size:.95rem}
+details.lehrer{color:var(--leise);font-size:.9rem}
+details.lehrer summary{cursor:pointer}
+details.lehrer .zeile{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+details.lehrer input{width:10em;font-size:1rem}
+.verlauf .balken{display:flex;gap:10px;align-items:flex-end;height:150px;margin:10px 0}
+.bal{flex:0 0 52px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.bfill{width:34px;border-radius:8px 8px 0 0;background:var(--gold)}
+.bfill.n1,.bfill.n2{background:#3ddc97}.bfill.n3{background:#ffd54a}.bfill.n4{background:#ffa64d}.bfill.n5,.bfill.n6{background:#ff6b6b}
+.blab{font-weight:800}.bdat{font-size:.7rem;color:var(--leise);text-align:center}
+.bar{position:sticky;top:0;z-index:20;background:rgba(43,23,69,.96);padding:10px 14px;border-radius:16px;border:1.5px solid var(--glasrand)}
+.aufg{gap:10px}
+.akopf{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #1b2559;padding-bottom:4px}
+.akopf h3{margin:0;font-size:1.25rem;color:#1b2559}.akopf h3 small{font-weight:400;color:#666}
+.pkt{font-weight:700;color:#1b2559;white-space:nowrap;font-size:.9rem}
+.teil{padding:8px 0 4px;border-bottom:1px dashed #c9c9d6}.teil:last-child{border-bottom:0}
+.lab{color:#1b2559}
+.ttext{display:inline;font-size:1.08rem}
+.item{margin:10px 0 2px}
+.itext{font-size:1.05rem;margin-bottom:6px}
+.zeile{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:1.08rem}
+.zeile .fr input{margin-bottom:3px}
+input.eing{width:7em;font-size:1.15rem;padding:6px}
+.einh{font-weight:700}
+select{font:inherit;font-size:1.1rem;border:2.5px solid #1b2559;border-radius:10px;padding:5px 8px;background:#fff;color:#111}
+.wahl{display:flex;flex-wrap:wrap;gap:8px}
+.wbtn{font:inherit;font-size:1rem;cursor:pointer;border:2.5px solid #1b2559;background:#fff;color:#111;border-radius:12px;padding:8px 14px;min-height:44px}
+.wbtn.gew{background:#1b2559;color:#fff}
+.wbtn[disabled]{cursor:default}
+.korr .wbtn.richtig{outline:3px solid #1b7a3e;outline-offset:2px}
+.papier{font-size:.85rem;color:#555;margin-top:8px;font-style:italic}
+.laut{border:0;background:#e8f7fb;border-radius:50%;width:36px;height:36px;font-size:1.1rem;cursor:pointer;margin-left:6px;vertical-align:middle}
+.fig{margin:8px 0}.fig svg{max-width:470px}
+svg.kreis{max-width:220px!important}
+.tab{border-collapse:collapse;margin:8px 0;font-size:1rem}
+.tab th,.tab td{border:1.5px solid #1b2559;padding:5px 12px;text-align:left}.tab th{background:#eef0f8}
+.tab td.leer,.tab th:last-child{min-width:70px}
+.fuchsrech{background:#fff3e6;border:2px dashed #f29a00;border-radius:10px;padding:8px 12px;margin:8px 0;display:inline-block}
+.glg{display:inline-flex;align-items:center;gap:4px}
+input.eing.gut,select.gut{border-color:#1b7a3e;background:#e3f5e9}
+input.eing.schlecht,select.schlecht{border-color:#b3261e;background:#fdecea;color:#b3261e}
+input.eing.blau,select.blau{border-color:#1f5fbf;background:#e6efff;color:#1f5fbf}
+.mk{font-size:.95rem;font-weight:700}.mk.gut{color:#1b7a3e}.mk.schlecht{color:#b3261e}.mk.blau{color:#1f5fbf}
+.hint{background:#fff8dc;border-left:5px solid #d4a017;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:.95rem;color:#3a2f00}
+.loes{background:#f3f6fb;border-radius:10px;padding:8px 12px;margin-top:10px;line-height:1.9}
+.ltitel{font-weight:700;color:#1b2559;font-size:.9rem;margin-bottom:2px}
+.selbst{background:#eefaf4;border-radius:10px;padding:8px 12px;margin-top:8px}
+.hk{display:flex;gap:10px;align-items:center;margin:6px 0;cursor:pointer}
+.hk input{width:24px;height:24px;flex:0 0 auto}
+.hk .pkt{margin-left:auto}
+.zstand{font-size:1.1rem;color:#1b2559}
+.ergebnis .ekopf{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+.etag{font-size:.8rem;letter-spacing:.12em;color:#666;text-transform:uppercase}
+.ergebnis h2{margin:2px 0}
+.epkt{font-size:1.4rem}.epkt b{font-size:2rem;color:#1b2559}.zp{color:#b88a00;font-weight:700}
+.teilp{color:#444}
+.notebox{width:110px;height:110px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+.notebox b{font-size:3.4rem;line-height:1}.notebox small{font-size:.85rem}
+.notebox.n1,.notebox.n2{background:#1b9e6a}.notebox.n3{background:#d9a400}.notebox.n4{background:#e07b00}.notebox.n5,.notebox.n6{background:#c0392b}
+.card .klein{color:#555}
+.empf{display:flex;flex-direction:column;gap:10px}
+.emp{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#f6f6fa}
+.amp{flex:0 0 22px;height:22px;border-radius:50%;margin-top:2px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.emp.rot .amp{background:#e74c3c}.emp.gelb .amp{background:#f1c40f}.emp.gruen .amp{background:#2ecc71}
+.emp.rot{background:#fdecea}.emp.gelb{background:#fff8dc}.emp.gruen{background:#e9f8ef}
+details.gutliste summary,details.alle summary{cursor:pointer;font-weight:700}
+details.alle{display:flex;flex-direction:column;gap:18px}
+details.alle>summary{color:#fff;margin-bottom:12px}
+a.btn{text-decoration:none;display:inline-block}
+@media (max-width:640px){.lhwahl{padding-left:0}.lhwahl .badge{display:none}}
+@media print{
+  html,body{background:#fff!important;color:#000}
+  #himmel,.noprint,#zur,.bar{display:none!important}
+  .card{box-shadow:none;border:1px solid #999;break-inside:auto}
+  .emp,.teil,.hint{break-inside:avoid}
+  .schule{color:#333!important}h1 span{color:#b88a00!important}h1{color:#000}
+  details.alle .card{margin-top:12px}
+  details.alle>summary{display:none}
+  .fuss{color:#000}
+  body{padding:0}
+}
+
+.card{color-scheme:light}
+input.eing:disabled,select:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+input.eing{background:#fff;color:#111;border:2.5px solid #1b2559;border-radius:12px}
+.loes .glg{margin:6px 0}
+details.gutliste summary{color:#1b7a3e}
+.hk input{accent-color:#1b7a3e}
+</style></head><body>
+<svg id="himmel" aria-hidden="true"></svg>
+<div class="wrap">
+  <a id="zur" class="noprint" href="../">← Trainer</a>
+  <div class="top"><div><div class="schule">EMIL-PETRI-SCHULE ARNSTADT – MATHEMATIK KLASSE 7</div><h1>Probearbeit <span>Prozentrechnung</span></h1></div></div>
+  <main id="app"></main>
+  <p class="fuss">Erstellt von Marion Klugmann (Dezember 2026) mit freundlicher Unterstützung von Claude.</p>
+</div>
+<script>
+(function himmel(){const h=document.getElementById("himmel");let x="",seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const F=["#ff7ac0","#ffd54a","#6fe0f0","#c79bff","#ffffff"];
+  for(let i=0;i<46;i++)x+=`<circle cx="${(r()*100).toFixed(2)}%" cy="${(r()*100).toFixed(2)}%" r="${(r()*16+4).toFixed(1)}" fill="${F[Math.floor(r()*F.length)]}" opacity="${(r()*.12+.04).toFixed(2)}"/>`;
+  for(let i=0;i<70;i++)x+=`<circle cx="${(r()*100).toFixed(2)}%" cy="${(r()*100).toFixed(2)}%" r="${(r()*1.4+.4).toFixed(2)}" fill="#fff" opacity="${(r()*.5+.2).toFixed(2)}"/>`;h.innerHTML=x;})();
+(function(){
+/* ================= Aufgabenpool Probearbeit Prozentrechnung =================
+   Jede Aufgabe ist reine Daten (HTML-Text + Eingaben), damit eine laufende Arbeit gespeichert werden kann.
+   Aufgaben der echten Klassenarbeit (Klasse 7b/Fahrrad, Ganztag, Tombola, Lea/Smartphone, Jacke, Kopfhörer,
+   Rechnung 300 €/Skonto, Freizeit-Umfrage, Lieblingsfach-Streifen, Sparbuch 650 €, Tim 900 €, Mias Laptop,
+   Tabelle Bruch/Dezimal/Prozent, „x % von y =“, „a sind p % von“) kommen bewusst NICHT vor. */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const near=(a,b)=>Math.abs(a-b)<1e-9;
+const isInt=x=>near(x,Math.round(x));
+const de=(x,d=2)=>{const m=Math.pow(10,d);const v=Math.round(x*m)/m;return String(v).replace(".",",").replace("-","−");};
+const eur=x=>{const v=Math.round(x*100)/100;return (isInt(v)?String(Math.round(v)):v.toFixed(2).replace(".",","))+" €";};
+const eurZ=x=>{const v=Math.round(x*100)/100;return isInt(v)?String(Math.round(v)):v.toFixed(2).replace(".",",");};
+const pr=p=>de(p,2)+" %";
+const fr=(z,n)=>`<span class="fr"><span>${z}</span><span>${n}</span></span>`;
+const VG=(G,W,p)=>`<span class="glg">${fr(G,"100 %")} = ${fr(W,p==="x"?"x":p+" %")}</span>`;
+const XL=(z,n,erg)=>`<span class="glg">x = ${fr(z,n)} ${String(erg).startsWith("≈")?"":"= "}${erg}</span>`;
+
+/* Eingaben */
+const NUM=(o)=>Object.assign({typ:"num",tol:0.005,unit:"",pre:"",pts:1,fehler:[]},o);
+const SEL=(o)=>Object.assign({typ:"sel",pre:"",pts:1},o);
+const RW={text:"Mein Rechenweg ist vollständig und richtig (z. B. Verhältnisgleichung mit allen Zahlen).",pts:1};
+const AS={text:"Ich habe einen vollständigen Antwortsatz geschrieben.",pts:1};
+const RWAS={text:"Rechenweg und Antwortsatz sind vollständig und richtig.",pts:1};
+const withSp=(o,sp)=>Object.assign({},o,{spiel:sp});
+
+/* Hilfen für „schöne“ Zahlen */
+function gFuer(p,liste){const ok=liste.filter(G=>isInt(G*p/100));return ok.length?pick(ok):null;}
+function bereich(a,b,s){const r=[];for(let x=a;x<=b;x+=s)r.push(x);return r;}
+
+/* ============ TEIL 1 · ohne Taschenrechner ============ */
+const BRUECHE={
+ 3:[[1,2,50],[1,4,25],[3,4,75],[1,5,20],[2,5,40],[1,10,10],[3,10,30],[7,10,70],[4,5,80]],
+ 2:[[3,20,15],[7,20,35],[6,25,24],[9,25,36],[3,50,6],[11,20,55],[3,5,60],[3,4,75],[2,5,40],[9,10,90]],
+ 1:[[1,8,12.5],[3,8,37.5],[5,8,62.5],[5,4,125],[3,2,150],[1,40,2.5],[7,20,35],[9,25,36],[17,50,34]]};
+const dezS=p=>de(p/100,4);
+
+function t1a(lh){
+  const B=BRUECHE[lh];
+  const typen=shuffle(["u1","u2","u3","u4","u6"]).slice(0,lh===3?3:2);
+  if(lh!==3)typen.splice(rnd(0,2),0,"u5");
+  const items=[],loes=[];let nr=0;
+  for(const t of typen){nr++;const L=String.fromCharCode(96+nr)+")";
+    if(t==="u1"){const [z,n,p]=pick(B);const d=pick(lh===3?[-5,0,5,-10,10]:[-2,-1,0,1,2,5,-5]);const q=p+d;
+      const links=fr(z,n),rechts=rnd(0,1)?pr(q):dezS(q);const ans=p<q?0:p>q?1:2;
+      items.push(SEL({pre:`${L} ${links} &nbsp;`,post:`&nbsp; ${rechts}`,opts:["<",">","="],ans,spiel:"1a",inline:true}));
+      loes.push(`${L} ${fr(z,n)} = ${pr(p)}, also ${["<",">","="][ans]}.`);}
+    if(t==="u2"){const [z,n,p]=pick(B.filter(b=>b[2]<100));const falsch=Number(`${z}${n}`)<100&&Number(`${z}${n}`)!==p?Number(`${z}${n}`):n!==p?n:p+10;
+      const richtig=rnd(0,1)===1;const claim=richtig?p:falsch;
+      items.push(SEL({pre:`${L} Der Fuchs 🦊 behauptet: ${fr(z,n)} = ${pr(claim)}. Stimmt das?`,opts:["Ja, das stimmt.","Nein, das stimmt nicht."],ans:richtig?0:1,spiel:"1a"}));
+      loes.push(`${L} ${fr(z,n)} = ${pr(p)}. Der Fuchs hat ${richtig?"recht":"nicht recht"}.`);}
+    if(t==="u3"){let w;do{w=shuffle(B).slice(0,3);}while(new Set(w.map(x=>x[2])).size<3);
+      const vals=[{t:fr(w[0][0],w[0][1]),p:w[0][2]},{t:dezS(w[1][2]),p:w[1][2]},{t:pr(w[2][2]-(lh===1?1:0)),p:w[2][2]-(lh===1?1:0)}];
+      if(new Set(vals.map(v=>v.p)).size<3){vals[1].p+=1;vals[1].t=dezS(vals[1].p);}
+      const max=Math.max(...vals.map(v=>v.p));const opts=shuffle(vals);
+      items.push(SEL({pre:`${L} Welcher Anteil ist am größten?`,opts:opts.map(v=>v.t),ans:opts.findIndex(v=>v.p===max),spiel:"1a",html:true}));
+      loes.push(`${L} ${vals.map(v=>`${v.t} = ${pr(v.p)}`).join("; ")}. Am größten: ${pr(max)}.`);}
+    if(t==="u4"){const [z,n,p]=pick(B.filter(b=>b[2]<100));const c=pick([
+        [`Der Fuchs hat ${fr(z,n)} seiner Pizza gegessen. Wie viel Prozent der Pizza sind noch übrig?`,"übrig"],
+        [`Dein Handy-Akku ist zu ${fr(z,n)} geladen. Wie viel Prozent fehlen bis zur vollen Ladung?`,"fehlen"],
+        [`Ein Download ist zu ${fr(z,n)} fertig. Wie viel Prozent fehlen noch?`,"fehlen"]]);
+      items.push(NUM({pre:`${L} ${c[0]}`,ans:100-p,unit:"%",spiel:"1a",fehler:[{w:p,h:"Du hast den Anteil angegeben, der schon geschafft ist. Gefragt war der Rest bis 100 %."}]}));
+      loes.push(`${L} ${fr(z,n)} = ${pr(p)}, 100 % − ${pr(p)} = ${pr(100-p)}.`);}
+    if(t==="u5"){const v=pick(["a","b","c"]);
+      if(v==="a"){const p=pick(lh===1?[0.4,0.25,1.8,0.05,2.5]:[0.5,2,1.5,0.8,3,6]);items.push(NUM({pre:`${L} ${pr(p)} = `,ans:p*10,unit:"‰",spiel:"1b",inline:true,fehler:[{w:p/10,h:"Prozent → Promille: mit 10 multiplizieren, nicht dividieren."}]}));loes.push(`${L} ${pr(p)} = ${de(p*10)} ‰ (· 10)`);}
+      if(v==="b"){const q=pick(lh===1?[2.5,125,8,0.5,45]:[20,5,12,70,250]);items.push(NUM({pre:`${L} ${de(q)} ‰ = `,ans:q/10,unit:"%",spiel:"1b",inline:true,fehler:[{w:q*10,h:"Promille → Prozent: durch 10 dividieren."}]}));loes.push(`${L} ${de(q)} ‰ = ${pr(q/10)} (: 10)`);}
+      if(v==="c"){const c=pick([[`Bei der Schülersprecherwahl waren ${de(lh===1?7.5:8)} ‰ der Stimmzettel ungültig. Wie viel Prozent sind das?`,lh===1?0.75:0.8],[`Ein Handy-Akku verliert im Standby pro Stunde ${lh===1?"2,5":"3"} ‰ seiner Ladung. Wie viel Prozent sind das?`,lh===1?0.25:0.3]]);
+        items.push(NUM({pre:`${L} ${c[0]}`,ans:c[1],unit:"%",spiel:"1b",fehler:[{w:c[1]*100,h:"Promille → Prozent: durch 10 dividieren."}]}));loes.push(`${L} ${de(c[1]*10)} ‰ = ${pr(c[1])}`);}}
+    if(t==="u6"){const cand=B.filter(b=>b[2]<100&&isInt(b[2]));const [z,n,p]=pick(cand);const nen=pick([10,20,25,50,4,5].filter(k=>isInt(p*k/100)));
+      items.push(NUM({pre:`${L} Ergänze: ${pr(p)} = `,post:`/ ${nen}`,ans:p*nen/100,spiel:"1a",inline:true,bruch:nen}));
+      loes.push(`${L} ${pr(p)} = ${fr(p,100)} = ${fr(p*nen/100,nen)}`);}
+  }
+  return {titel:"Aufgabe 1",teil:1,teile:[{lab:"",text:"Löse im Kopf. Brüche musst du nicht kürzen.",items,selbst:[],loes:loes.join("<br>")}]};
+}
+
+const P1={3:[10,50,25,1],2:[10,20,25,50,5,1,75],1:[5,15,75,12.5,150,35,40,2]};
+const G1={3:bereich(100,900,100).concat([40,60,80,120]),2:bereich(20,480,20),1:bereich(40,480,40).concat([60,120,180,240,360])};
+function t1b(lh){
+  const items=[],loes=[];
+  /* a) Kurzkontext Prozentwert */
+  {let p,G;do{p=pick(P1[lh]);G=gFuer(p,G1[lh]);}while(!G);const W=G*p/100;
+   const c=pick([
+    [`Ein Videospiel kostet ${eur(G)}. Im Sale gibt es ${pr(p)} Rabatt. Wie viel Euro spart man?`,"€"],
+    [`Eine Fahrradtour ist ${G} km lang. Bis zur Pause sind ${pr(p)} geschafft. Wie viele km sind das?`,"km"],
+    [`Der Fuchs 🦊 hat ${G} Follower. ${pr(p)} davon sind auch Füchse. Wie viele Follower sind das?`,""],
+    [`Eine Packung enthält ${G} g Gummibärchen. ${pr(p)} davon sind rot. Wie viel Gramm sind das?`,"g"]]);
+   items.push(NUM({pre:"a) "+c[0],ans:W,unit:c[1],spiel:"1d",fehler:[{w:G*p/10,h:"Das Komma ist verrutscht: 1 % ist der hundertste Teil, also durch 100 dividieren."},{w:G-W,h:"Du hast den Rest berechnet, nicht den gefragten Anteil."}]}));
+   loes.push(`a) 1 % ≙ ${de(G)} : 100 = ${de(G/100)}, ${pr(p)} ≙ ${de(p)} · ${de(G/100)} = ${de(W)}${c[1]?" "+c[1]:""}`);}
+  /* b) Stimmt das? */
+  {let p,G;do{p=pick(P1[lh]);G=gFuer(p,G1[lh]);}while(!G||G*p/100===0);const W=G*p/100;const ok=rnd(0,1)===1;
+   const X=ok?W:pick([G*p/10,W+(lh===1?G/100:10),G/p<1000&&isInt(G/p)?G/p:G*p/10]);const Xs=near(X,W)?W*2:X;
+   items.push(SEL({pre:`b) Stimmt die Rechnung? &nbsp; <b>${pr(p)} von ${eur(G)} = ${eur(ok?W:Xs)}</b>`,opts:["Ja, das stimmt.","Nein, das stimmt nicht."],ans:ok?0:1,spiel:"1d",html:true}));
+   loes.push(`b) ${pr(p)} von ${eur(G)} = ${eur(W)}. ${ok?"Stimmt.":"Stimmt nicht."}`);}
+  /* c) Prozentsatz im Kopf (Kontext) */
+  const PS={3:[50,25,10,75],2:[20,5,40,25,75,10],1:[15,35,4,12.5,60,80]};
+  {let p,G;do{p=pick(PS[lh]);G=gFuer(p,lh===3?[20,40,60,80,100,200]:lh===2?[20,40,60,80,100,200,300,500]:[40,80,120,160,200,400]);}while(!G);const W=G*p/100;
+   const c=pick([`Im Ferienlager sind ${G} Kinder. ${W} davon können schon surfen.`,`Der Fuchs 🦊 hat ${G} Fotos auf dem Handy. ${W} davon sind Selfies.`,`Bei einem Online-Quiz gibt es ${G} Fragen. Ben hat ${W} davon richtig.`]);
+   items.push(NUM({pre:`c) ${c} Das sind`,ans:p,unit:"%",spiel:"3c",fehler:[{w:G/W*100,h:"Du hast Grundwert und Prozentwert vertauscht."}]}));
+   loes.push(`c) ${fr(W,G)} = ${fr(W*100/G,100)} = ${pr(p)}`);}
+  /* d) Lücke */
+  {let p,G;do{p=pick(PS[lh]);G=gFuer(p,G1[lh]);}while(!G);const W=G*p/100;
+   items.push(NUM({pre:"d) ",post:` von ${eur(G)} sind ${eur(W)}.`,ans:p,unit:"%",spiel:"3c",inline:true,fehler:[{w:G/W*100,h:"Du hast Grundwert und Prozentwert vertauscht."}]}));
+   loes.push(`d) ${eur(W)} von ${eur(G)}: ${fr(W,G)} = ${pr(p)}`);}
+  return {titel:"Aufgabe 2",teil:1,teile:[{lab:"",text:"Rechne im Kopf.",items,selbst:[],loes:loes.join("<br>")}]};
+}
+
+function streifenSVG(p,lab,rechts){const w=440,x0=10,bw=w*p/100;
+  return `<svg viewBox="0 0 470 106" class="streifen" role="img" aria-label="Prozentstreifen"><rect x="${x0}" y="30" width="${w}" height="34" fill="#fff" stroke="#1b2559" stroke-width="2"/><rect x="${x0}" y="30" width="${bw}" height="34" fill="#ffb347" stroke="#1b2559" stroke-width="2"/>
+  <text x="${Math.max(x0+60,x0+bw/2)}" y="22" text-anchor="middle" font-size="15" font-weight="700">${lab}</text>
+  <path d="M${x0} 70 v7 h${w} v-7" fill="none" stroke="#1b2559" stroke-width="1.5"/>
+  <text x="${x0+w/2}" y="98" text-anchor="middle" font-size="15" font-weight="700">${rechts}</text></svg>`;}
+
+function t1c(lh){
+  const PG={3:[50,10,25],2:[25,50,10,20,5,75],1:[15,80,75,40,12.5,60,35]};
+  const GL={3:[40,60,80,100,120,200,300],2:[40,60,80,120,160,200,240,300,400],1:[40,80,120,160,200,240,320,400,480]};
+  const items=[],loes=[];const used=new Set();
+  const neu=()=>{let p,G;do{p=pick(PG[lh]);G=gFuer(p,GL[lh]);}while(!G||used.has(p+"/"+G));used.add(p+"/"+G);return [p,G,G*p/100];};
+  {const [p,G,W]=neu();const c=pick([
+     [`Der Fuchs 🦊 hat ${pr(p)} seines Puzzles gelegt. Das sind ${W} Teile. Wie viele Teile hat das Puzzle insgesamt?`,""],
+     [`Lena hat ${pr(p)} ihres Hörbuchs gehört. Das sind ${W} Minuten. Wie lang ist das ganze Hörbuch?`,"min"],
+     [`Im Online-Spiel hat Tom ${pr(p)} aller Level geschafft. Das sind ${W} Level. Wie viele Level hat das Spiel?`,""]]);
+   items.push(NUM({pre:"a) "+c[0],ans:G,unit:c[1],spiel:"4c",fehler:[{w:W*p/100,h:"Du hast p % vom Prozentwert berechnet. Gesucht ist das Ganze (100 %)."}]}));
+   loes.push(`a) ${pr(p)} ≙ ${W}, 100 % ≙ ${G}`);}
+  {const [p,G,W]=neu();
+   items.push(NUM({pre:"b) Bestimme am Streifen den Grundwert.",svg:streifenSVG(p,`${pr(p)} ≙ ${eur(W)}`,"100 % ≙ ?"),lbl:"100 % ≙",ans:G,unit:"€",spiel:"4c",fehler:[{w:W*p/100,h:"Du hast p % vom Prozentwert berechnet. Gesucht ist das Ganze (100 %)."}]}));
+   loes.push(`b) ${pr(p)} ≙ ${eur(W)}, 100 % ≙ ${eur(G)}`);}
+  {const [p,G,W]=neu();let opts=[G,W*p/100,W*p,G*2,G/2].filter((v,i,a)=>v>0&&a.findIndex(u=>near(u,v))===i);opts=shuffle([G].concat(shuffle(opts.slice(1)).slice(0,2)));
+   items.push(SEL({pre:`c) ${W} Schüler sind ${pr(p)} von …`,opts:opts.map(v=>de(v)+" Schülern"),ans:opts.findIndex(v=>near(v,G)),spiel:"4c"}));
+   loes.push(`c) ${pr(p)} ≙ ${W}, 100 % ≙ ${G} Schüler`);}
+  return {titel:"Aufgabe 3",teil:1,teile:[{lab:"",text:"Bestimme den Grundwert im Kopf.",items,selbst:[],loes:loes.join("<br>")}]};
+}
+
+/* ============ TEIL 2 · mit Taschenrechner ============ */
+/* Kontexte Prozentwert (G, W, p) – mit Antwortsätzen */
+const KW=[
+ {g:()=>pick([1200,1500,2400,3600,4800]),u:"",t:(G,p)=>`Auf einem Server eines Online-Spiels sind gerade ${G} Spieler. ${pr(p)} davon spielen im Team-Modus.`,f:"Wie viele Spieler sind das?",a:(W)=>`Im Team-Modus spielen ${de(W)} Spieler.`,
+  f2:"Wie viele Spieler spielen nicht im Team-Modus?",a2:(R)=>`${de(R)} Spieler spielen nicht im Team-Modus.`},
+ {g:()=>pick([850,1240,2500,3400,960]),u:"",t:(G,p)=>`Mias Tanzvideo hat ${G} Aufrufe. ${pr(p)} der Zuschauer haben ein Like gegeben.`,f:"Wie viele Likes sind das?",a:(W)=>`Das Video hat ${de(W)} Likes.`,
+  f2:"Wie viele Zuschauer haben kein Like gegeben?",a2:(R)=>`${de(R)} Zuschauer haben kein Like gegeben.`},
+ {g:()=>pick([4500,5000,4000,3200]),u:"mAh",t:(G,p)=>`Ein Handy-Akku hat eine Kapazität von ${G} mAh. Bei einem Spieleabend verbraucht der Fuchs 🦊 ${pr(p)} davon.`,f:"Wie viele mAh hat er verbraucht?",a:(W)=>`Er hat ${de(W)} mAh verbraucht.`,
+  f2:"Wie viele mAh sind danach noch im Akku?",a2:(R)=>`Im Akku sind noch ${de(R)} mAh.`},
+ {g:()=>pick([640,880,1150,1360]),u:"€",t:(G,p)=>`Die Klassenkasse für die Klassenfahrt enthält ${eur(G)}. ${pr(p)} davon werden für die Busfahrt ausgegeben.`,f:"Wie viel Euro kostet die Busfahrt?",a:(W)=>`Die Busfahrt kostet ${eur(W)}.`,
+  f2:"Wie viel Euro bleiben für alles andere übrig?",a2:(R)=>`Es bleiben ${eur(R)} übrig.`},
+ {g:()=>pick([620,750,1480,2250]),u:"MB",t:(G,p)=>`Ein Update für dein Lieblingsspiel ist ${G} MB groß. ${pr(p)} sind schon heruntergeladen.`,f:"Wie viele MB sind das?",a:(W)=>`Es sind schon ${de(W)} MB heruntergeladen.`,
+  f2:"Wie viele MB fehlen noch?",a2:(R)=>`Es fehlen noch ${de(R)} MB.`}];
+const PW={3:[10,20,25,50],2:[12,15,35,8,64,45,18],1:[12,15,35,8,64,45,18,7.5,2.5]};
+
+function kwZahlen(lh){let c,G,p,W,t=0;do{c=pick(KW);G=c.g();p=pick(PW[lh]);W=G*p/100;t++;}while((c.u==="€"?!isInt(W*100):!isInt(W))&&t<500);return {c,G,p,W};}
+
+function a1(lh){
+  let G,p,W;do{p=pick(lh===3?[10,20,25,50]:[12,15,35,40,8,60]);G=pick([200,250,300,400,500,600,800,1200]);W=G*p/100;}while(!isInt(W)||W===p||G===W);
+  const T=pick([
+   [`Der Schulkanal hat ${G} Follower. ${pr(p)} davon haben das neue Video gelikt, das sind ${W} Follower.`,`${W} Follower haben das neue Video gelikt. Das sind ${pr(p)} der ${G} Follower des Schulkanals.`],
+   [`Bei einem Online-Turnier spielen ${G} Teams mit. ${W} Teams, also ${pr(p)}, kommen in die nächste Runde.`,`${pr(p)} der Teams kommen beim Online-Turnier in die nächste Runde. Das sind ${W} von ${G} Teams.`],
+   [`Im Freibad waren am Sonntag ${G} Besucher. ${pr(p)} von ihnen, also ${W} Besucher, sind auf der großen Rutsche gerutscht.`,`${W} Besucher sind am Sonntag auf der großen Rutsche gerutscht. Das waren ${pr(p)} aller ${G} Besucher im Freibad.`]]);
+  const text=pick(T);const pts=lh===3?1:0.5;
+  const zahlen=shuffle([[String(G),0],[String(W),1],[pr(p),2]]);
+  const opts=["Grundwert G","Prozentwert W","Prozentsatz p %"];
+  const itemsA=zahlen.map(([z,ans])=>SEL({pre:`<b>${z}</b> ist der`,opts,ans,pts,spiel:"1c",html:true}));
+  const teile=[{lab:"a)",text:`Gib an, ob die Zahl Grundwert, Prozentwert oder Prozentsatz ist.<br><i>${text}</i>`,items:itemsA,selbst:[],loes:`G = ${G}, W = ${W}, p % = ${pr(p)}`}];
+  if(lh!==3){const items=[],loes=[];const typen=shuffle(["a","b","c","d"]).slice(0,3);
+    for(const v of typen){
+     if(v==="a"){const pp=pick(lh===1?[0.35,1.25,0.06,2.4]:[0.7,2,1.5,0.9]);items.push(NUM({pre:`${pr(pp)} = `,ans:pp*10,unit:"‰",pts:0.5,spiel:"1b",inline:true,fehler:[{w:pp/10,h:"Prozent → Promille: mit 10 multiplizieren."}]}));loes.push(`${pr(pp)} = ${de(pp*10)} ‰`);}
+     if(v==="b"){const q=pick(lh===1?[6,0.5,125,17]:[15,60,9,120]);items.push(NUM({pre:`${de(q)} ‰ = `,ans:q/10,unit:"%",pts:0.5,spiel:"1b",inline:true,fehler:[{w:q*10,h:"Promille → Prozent: durch 10 dividieren."}]}));loes.push(`${de(q)} ‰ = ${pr(q/10)}`);}
+     if(v==="c"){const a=pick(lh===1?[0.6,1.2,0.08]:[0.6,2,1.2]);const d=pick([-1,0,1]);const b=a*10+d*(lh===1?0.5:2);const ans=a*10<b?0:a*10>b?1:2;
+       items.push(SEL({pre:`${pr(a)} &nbsp;`,post:`&nbsp; ${de(b)} ‰`,opts:["<",">","="],ans,pts:0.5,spiel:"1b",inline:true}));loes.push(`${pr(a)} = ${de(a*10)} ‰, also ${["<",">","="][ans]} ${de(b)} ‰`);}
+     if(v==="d"){const q=pick(lh===1?[2.5,0.8]:[4,5]);items.push(NUM({pre:`Im Sportverein haben ${de(q)} ‰ der Mitglieder schon an Olympia teilgenommen. Wie viel Prozent sind das?`,ans:q/10,unit:"%",pts:0.5,spiel:"1b",fehler:[{w:q*10,h:"Promille → Prozent: durch 10 dividieren."}]}));loes.push(`${de(q)} ‰ = ${pr(q/10)}`);}
+    }
+    teile.push({lab:"b)",text:"Rechne um bzw. setze <, > oder = ein.",items,selbst:[],loes:loes.join("<br>")});}
+  return {titel:"Aufgabe 1",teil:2,teile};
+}
+
+function fehlerFuchs(G,p,lh){
+  const W=G*p/100;const art=pick(["f100","tausch"]);
+  let rech,wrong,grund;
+  if(art==="f100"){wrong=G*p;rech=`x = ${G} · ${de(p)} = ${de(wrong)}`;grund=0;}
+  else{wrong=G*100/p;rech=`${VG(G,"x",de(p))} &nbsp;→&nbsp; ${fr(G,de(p)+" %")} = ${fr("x","100 %")}, x = ${de(wrong)}`;grund=1;}
+  const opts=["Er hat vergessen, durch 100 zu dividieren.","Er hat 100 % und p % vertauscht.","Er hat G und W vertauscht.","Er hat alles richtig gemacht."];
+  return {rech,wrong,grund,opts,W};
+}
+
+function a2(lh){
+  const teile=[];
+  /* a) */
+  const va=pick(lh===3?["plain","fehler"]:["plain","fehler","vergleich"]);
+  if(va==="plain"){let G,p;do{G=pick(lh===3?[300,450,800,1200]:[360,480,725,1250,96]);p=pick(lh===3?[10,20,25,30]:[17,35,8,64,12.5]);}while(!isInt(G*p))
+    const W=G*p/100;const u=pick(["€","kg","km"]);
+    teile.push({lab:"a)",text:`Berechne ${pr(p)} von ${de(G)} ${u}.`,items:[NUM({pre:"W =",ans:W,unit:u,spiel:"2a",fehler:[{w:G*p,h:"Du hast vergessen, durch 100 zu dividieren."},{w:G*100/p,h:"Du hast 100 % und p % vertauscht – so berechnet man den Grundwert."}]})],selbst:[withSp(RW,"2a")],
+      loes:`${VG(de(G),"x",de(p))}<br>${XL(`${de(G)} · ${de(p)}`,100,`${u==="€"?eurZ(W):de(W)}`)}<br>W = ${u==="€"?eur(W):de(W)+" "+u}`});}
+  if(va==="fehler"){const G=pick(lh===3?[200,400,600]:[240,360,450,720]);const p=pick(lh===3?[20,25,50]:[15,35,45]);const F=fehlerFuchs(G,p,lh);
+    teile.push({lab:"a)",text:`Der Fuchs 🦊 soll ${pr(p)} von ${eur(G)} berechnen. Er schreibt:<div class="fuchsrech">${F.rech}</div>`,
+      items:[SEL({pre:"Was hat er falsch gemacht?",opts:F.opts,ans:F.grund,spiel:"2a"}),NUM({pre:"Richtiges Ergebnis:",ans:F.W,unit:"€",spiel:"2a",fehler:[{w:F.wrong,h:"Das ist das falsche Ergebnis des Fuchses."}]})],selbst:[],
+      loes:`Richtig: ${VG(G,"x",p)}, ${XL(`${G} · ${p}`,100,eur(F.W))}`});}
+  if(va==="vergleich"){let p1,G1,p2,G2;const gleich=rnd(0,2)===0;
+    do{p1=pick([12,15,24,35,8,45]);G1=pick([120,250,350,480,600]);if(gleich){p2=G1/10;G2=p1*10;}else{p2=pick([12,15,24,35,8,45]);G2=pick([120,250,350,480,600]);}}while(p1===p2&&G1===G2||!(p2>0&&p2<100));
+    const w1=p1*G1/100,w2=p2*G2/100;const ans=near(w1,w2)?2:w1>w2?0:1;
+    teile.push({lab:"a)",text:`Was ist mehr: <b>${pr(p1)} von ${eur(G1)}</b> oder <b>${pr(p2)} von ${eur(G2)}</b>? Rechne beides aus.`,
+      items:[SEL({pre:"Mehr ist:",opts:[`${pr(p1)} von ${eur(G1)}`,`${pr(p2)} von ${eur(G2)}`,"Beides ist gleich viel."],ans,spiel:"2b"})],selbst:[withSp({text:"Ich habe beide Prozentwerte richtig berechnet.",pts:1},"2b")],
+      loes:`${pr(p1)} von ${eur(G1)}: ${XL(`${G1} · ${de(p1)}`,100,eur(w1))}<br>${pr(p2)} von ${eur(G2)}: ${XL(`${G2} · ${de(p2)}`,100,eur(w2))}<br>${ans===2?"Beides ist gleich viel! 🦊 Trick: p und G sind vertauscht.":ans===0?"Der erste Betrag ist größer.":"Der zweite Betrag ist größer."}`});}
+  /* b) Sachaufgabe */
+  const {c,G,p,W}=kwZahlen(lh);const twist=lh===1;const R=G-W;
+  const ans=twist?R:W;const unit=c.u;
+  const fehler=[{w:G*p,h:"Du hast vergessen, durch 100 zu dividieren."}];if(twist)fehler.push({w:W,h:"Du hast nur den Prozentwert berechnet. Gefragt war der Rest."});
+  teile.push({lab:"b)",sach:true,text:`${c.t(G,p)} ${twist?c.f2:c.f}`,items:[NUM({pre:"Ergebnis:",ans,unit,spiel:"2c",tol:unit==="€"?0.005:0.05,fehler})],
+    selbst:lh===3?[withSp(RWAS,"2c")]:[withSp(RW,"2c"),withSp(AS,"2c")],
+    loes:`geg.: G = ${de(G)}; p % = ${pr(p)} &nbsp; ges.: ${twist?"Rest":"W"}${unit?" in "+unit:""}<br>Lsg.: ${VG(de(G),"x",de(p))}<br>${XL(`${de(G)} · ${de(p)}`,100,de(W))}${twist?`<br>Rest: ${de(G)} − ${de(W)} = ${de(R)}`:""}<br>Antwort: ${twist?c.a2(R):c.a(W)}`});
+  return {titel:"Aufgabe 2",teil:2,teile};
+}
+
+const KP=[
+ {t:(G,W)=>`Lukas hat ${G} Fotos auf dem Handy. ${W} davon sind Selfies.`,f:"Wie viel Prozent der Fotos sind Selfies?",a:p=>`${pr(p)} der Fotos sind Selfies.`},
+ {t:(G,W)=>`Bei einem Gaming-Turnier spielt der Fuchs 🦊 ${G} Runden und gewinnt ${W} davon.`,f:"Wie viel Prozent der Runden hat er gewonnen?",a:p=>`Er hat ${pr(p)} der Runden gewonnen.`},
+ {t:(G,W)=>`Von ${G} Kinokarten für den neuen Animationsfilm wurden ${W} online gekauft.`,f:"Wie viel Prozent der Karten wurden online gekauft?",a:p=>`${pr(p)} der Karten wurden online gekauft.`},
+ {t:(G,W)=>`Die Schulband probt ${G} Minuten. ${W} Minuten davon üben sie den neuen Song.`,f:"Wie viel Prozent der Probe ist das?",a:p=>`Das sind ${pr(p)} der Probe.`}];
+const KPT=[ /* LH 1: Veränderung */
+ {t:(a,b)=>`Ein Paar Sneaker kostete ${eur(a)}. Jetzt kostet es nur noch ${eur(b)}.`,f:"Um wie viel Prozent ist der Preis gesunken?",a:p=>`Der Preis ist um ${pr(p)} gesunken.`,ab:true},
+ {t:(a,b)=>`Ein Gaming-Kanal hatte im Januar ${a} Abonnenten, im Februar ${b}.`,f:"Um wie viel Prozent ist die Zahl der Abonnenten gestiegen?",a:p=>`Die Zahl ist um ${pr(p)} gestiegen.`,ab:false},
+ {t:(a,b)=>`Lisas Handy zeigte morgens ${a} Minuten Akkulaufzeit an, am Nachmittag nur noch ${b} Minuten.`,f:"Um wie viel Prozent hat die Akkulaufzeit abgenommen?",a:p=>`Sie hat um ${pr(p)} abgenommen.`,ab:true}];
+
+function kreisSVG(winkel,lab){const r=70,cx=95,cy=85,a=winkel*Math.PI/180;const x=cx+r*Math.sin(a),y=cy-r*Math.cos(a);
+  return `<svg viewBox="0 0 190 170" class="kreis" role="img" aria-label="Kreisdiagramm"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#1b2559" stroke-width="2"/>
+  <path d="M${cx} ${cy} L${cx} ${cy-r} A${r} ${r} 0 ${winkel>180?1:0} 1 ${x.toFixed(1)} ${y.toFixed(1)} Z" fill="#7fd3e6" stroke="#1b2559" stroke-width="2"/>
+  <text x="${cx+ (r*0.5)*Math.sin(a/2)}" y="${cy-(r*0.5)*Math.cos(a/2)+5}" text-anchor="middle" font-size="14" font-weight="700">${lab}</text></svg>`;}
+
+function a3(lh){
+  const teile=[];
+  const va=pick(lh===3?["plain","kreis"]:["plain","kreis","vergleich"]);
+  if(va==="plain"){let G,W;do{G=pick(lh===3?[40,50,80,200,250]:[64,125,240,320,75,160]);W=pick(lh===3?[10,20,30,40,50]:bereich(8,200,4));}while(W>=G||!isInt(W*1000/G)||W*100/G%(lh===3?5:0.5)!==0);
+    const p=W*100/G;const u=pick(["kg","€","m"]);
+    teile.push({lab:"a)",text:`Berechne den Prozentsatz: G = ${de(G)} ${u}, W = ${de(W)} ${u}.`,items:[NUM({pre:"p % =",ans:p,unit:"%",spiel:"3a",fehler:[{w:G*100/W,h:"Du hast G und W vertauscht."},{w:W/G,h:"Du hast vergessen, mit 100 zu multiplizieren."}]})],selbst:[withSp(RW,"3a")],
+      loes:`${VG(de(G),de(W),"x")}<br>${XL(`${de(W)} · 100`,de(G),de(p))}<br>p % = ${pr(p)}`});}
+  if(va==="kreis"){const p=pick(lh===3?[25,10,20,40]:[15,35,45,30,65]);const ang=p*3.6;const N=pick(lh===3?[40,60,100]:[40,60,80,120]);
+    teile.push({lab:"a)",text:`Im Kreisdiagramm zum Thema „Lieblingssport“ hat der blaue Teil „Basketball“ einen Winkel von ${de(ang)}°. Insgesamt wurden ${N} Kinder befragt.`,svg:kreisSVG(ang,"Basketball"),
+      items:[NUM({pre:"Prozentsatz:",ans:p,unit:"%",spiel:"5c",fehler:[{w:ang,h:"Der Winkel ist noch kein Prozentsatz: durch 3,6 dividieren."}]}),NUM({pre:"Anzahl der Kinder:",ans:N*p/100,unit:"",spiel:"5c"})],selbst:[],
+      loes:`${de(ang)}° : 3,6° = ${de(p)}, also ${pr(p)}<br>${pr(p)} von ${N}: ${XL(`${N} · ${p}`,100,de(N*p/100))} Kinder`});}
+  if(va==="vergleich"){let a,b,c,d;do{b=pick([20,24,25,30,40]);d=pick([20,24,25,30,40]);a=rnd(Math.ceil(b*0.5),b-1);c=rnd(Math.ceil(d*0.5),d-1);}while(b===d||near(a/b,c/d)||!isInt(a*1000/b)||!isInt(c*1000/d));
+    const p1=a*100/b,p2=c*100/d;
+    teile.push({lab:"a)",text:`Beim Elfmeter-Training trifft Ben ${a} von ${b} Schüssen, Ali trifft ${c} von ${d} Schüssen. Wer war prozentual besser?`,
+      items:[SEL({pre:"Besser war:",opts:["Ben","Ali"],ans:p1>p2?0:1,spiel:"3a"})],selbst:[withSp({text:"Ich habe beide Prozentsätze richtig berechnet.",pts:1},"3a")],
+      loes:`Ben: ${XL(`${a} · 100`,b,pr(p1))}<br>Ali: ${XL(`${c} · 100`,d,pr(p2))}<br>${p1>p2?"Ben":"Ali"} war besser.`});}
+  /* b) */
+  if(lh===1){const c=pick(KPT);let A,B;do{A=pick(c.ab?[80,120,150,200,240,250]:[1200,1250,1600,2000,2500]);const p=pick([10,15,20,25,30,35,40,12.5]);B=c.ab?A*(1-p/100):A*(1+p/100);}while(!isInt(B));
+    const D=Math.abs(A-B),p=D*100/A;const wrongNeu=B*100/A;
+    teile.push({lab:"b)",sach:true,text:`${c.t(A,B)} ${c.f}`,items:[NUM({pre:"Ergebnis:",ans:p,unit:"%",tol:0.05,spiel:"3b",fehler:[{w:wrongNeu,h:"Du hast nur den neuen Wert mit dem alten verglichen. Gesucht ist die Veränderung (Differenz) im Verhältnis zum alten Wert."},{w:D*100/B,h:"Grundwert ist immer der alte Wert (vorher)."}]})],
+      selbst:[withSp(RW,"3b"),withSp(AS,"3b")],
+      loes:`geg.: G = ${de(A)} (vorher); W = ${de(A)} − ${de(B)} = ${de(D)} (Veränderung) &nbsp; ges.: p %<br>Lsg.: ${VG(de(A),de(D),"x")}<br>${XL(`${de(D)} · 100`,de(A),de(p))}<br>Antwort: ${c.a(p)}`});}
+  else{const c=pick(KP);let G,W;do{G=pick(lh===3?[20,40,50,80,200]:[48,64,75,125,160,240,320]);W=rnd(Math.ceil(G*0.1),Math.floor(G*0.9));}while(lh===3?(W*100/G)%5!==0:!isInt(W*1000/G));
+    const p=W*100/G;
+    teile.push({lab:"b)",sach:true,text:`${c.t(G,W)} ${c.f}`,items:[NUM({pre:"Ergebnis:",ans:p,unit:"%",tol:0.05,spiel:"3b",fehler:[{w:G*100/W,h:"Du hast G und W vertauscht."},{w:W/G,h:"Du hast vergessen, mit 100 zu multiplizieren."}]})],
+      selbst:lh===3?[withSp(RWAS,"3b")]:[withSp(RW,"3b"),withSp(AS,"3b")],
+      loes:`geg.: G = ${G}; W = ${W} &nbsp; ges.: p %<br>Lsg.: ${VG(G,W,"x")}<br>${XL(`${W} · 100`,G,de(p))}<br>Antwort: ${c.a(p)}`});}
+  return {titel:"Aufgabe 3",teil:2,teile};
+}
+
+const KG=[
+ {t:(W,p)=>`Nach ${pr(p)} des Downloads sind ${de(W)} MB auf dem Tablet.`,f:"Wie groß ist die ganze Datei?",u:"MB",a:G=>`Die Datei ist ${de(G)} MB groß.`,f2:"Wie viele MB fehlen noch?",a2:R=>`Es fehlen noch ${de(R)} MB.`},
+ {t:(W,p)=>`${de(W)} Schüler fahren mit ins Skilager. Das sind ${pr(p)} der ganzen Klassenstufe.`,f:"Wie viele Schüler hat die Klassenstufe?",u:"",a:G=>`Die Klassenstufe hat ${de(G)} Schüler.`,f2:"Wie viele Schüler fahren nicht mit?",a2:R=>`${de(R)} Schüler fahren nicht mit.`},
+ {t:(W,p)=>`Der Fuchs 🦊 hat schon ${eur(W)} für eine Spielkonsole gespart. Das sind ${pr(p)} des Preises.`,f:"Wie viel kostet die Konsole?",u:"€",a:G=>`Die Konsole kostet ${eur(G)}.`,f2:"Wie viel Euro muss er noch sparen?",a2:R=>`Er muss noch ${eur(R)} sparen.`},
+ {t:(W,p)=>`Mia hat schon ${de(W)} Seiten ihres Fantasy-Romans gelesen. Das sind ${pr(p)} des Buches.`,f:"Wie viele Seiten hat das Buch?",u:"",a:G=>`Das Buch hat ${de(G)} Seiten.`,f2:"Wie viele Seiten muss sie noch lesen?",a2:R=>`Sie muss noch ${de(R)} Seiten lesen.`}];
+
+function a4(lh){
+  const teile=[];
+  if(lh!==3){const va=pick(["plain","streifen","fehler"]);
+    let G,p;do{G=pick([160,240,375,420,850,1250]);p=pick([12,15,35,24,8,64]);}while(!isInt(G*p/100));const W=G*p/100;
+    if(va==="plain")teile.push({lab:"a)",text:`Berechne den Grundwert: W = ${de(W)} €, p % = ${pr(p)}.`,items:[NUM({pre:"G =",ans:G,unit:"€",spiel:"4a",fehler:[{w:W*p/100,h:"Du hast den Prozentwert berechnet statt den Grundwert."},{w:W*p,h:"Du hast multipliziert statt die Verhältnisgleichung zu nutzen."}]})],selbst:[withSp(RW,"4a")],
+      loes:`${VG("x",de(W),de(p))}<br>${XL(`${de(W)} · 100`,de(p),de(G))}<br>G = ${eur(G)}`});
+    if(va==="streifen")teile.push({lab:"a)",text:`Lies am Streifen ab und berechne den Grundwert.`,svg:streifenSVG(p,`${pr(p)} ≙ ${eur(W)}`,"100 % ≙ ?"),items:[NUM({pre:"100 % ≙",ans:G,unit:"€",spiel:"4a",fehler:[{w:W*p/100,h:"Du hast den Prozentwert berechnet statt den Grundwert."}]})],selbst:[withSp(RW,"4a")],
+      loes:`${VG("x",de(W),de(p))}<br>${XL(`${de(W)} · 100`,de(p),de(G))}<br>100 % ≙ ${eur(G)}`});
+    if(va==="fehler")teile.push({lab:"a)",text:`Der Fuchs 🦊 soll den Grundwert berechnen: W = ${de(W)} €, p % = ${pr(p)}. Er rechnet:<div class="fuchsrech">x = ${fr(`${de(W)} · ${de(p)}`,100)} = ${de(W*p/100)}</div>`,
+      items:[SEL({pre:"Was hat er falsch gemacht?",opts:["Er hat den Prozentwert berechnet, nicht den Grundwert.","Er hat sich nur verrechnet.","Er hat alles richtig gemacht."],ans:0,spiel:"4a"}),NUM({pre:"Richtig: G =",ans:G,unit:"€",spiel:"4a",fehler:[{w:W*p/100,h:"Das ist das falsche Ergebnis des Fuchses."}]})],selbst:[],
+      loes:`Richtig: ${VG("x",de(W),de(p))}, ${XL(`${de(W)} · 100`,de(p),eur(G))}`});}
+  const c=pick(KG);let G,p,t=0;
+  do{p=pick(lh===3?[10,20,25,50]:[15,35,45,8,64,12]);G=pick(c.u==="€"?(lh===3?[200,300,400,500]:[340,480,560,620]):(lh===3?[100,200,300,400,500]:[120,160,240,320,360,480,750]));t++;}while(!isInt(G*p/100)&&t<300);
+  const W=G*p/100;const twist=lh===1;const R=G-W;const ans=twist?R:G;
+  teile.push({lab:lh===3?"":"b)",sach:true,text:`${c.t(W,p)} ${twist?c.f2:c.f}`,items:[NUM({pre:"Ergebnis:",ans,unit:c.u,spiel:"4b",fehler:[{w:W*p/100,h:"Du hast den Prozentwert berechnet statt den Grundwert."}].concat(twist?[{w:G,h:"Du hast nur den Grundwert berechnet. Gefragt war, was noch fehlt."}]:[])})],
+    selbst:[withSp(RW,"4b"),withSp(AS,"4b")],
+    loes:`geg.: W = ${de(W)}; p % = ${pr(p)} &nbsp; ges.: ${twist?"Rest":"G"}${c.u?" in "+c.u:""}<br>Lsg.: ${VG("x",de(W),de(p))}<br>${XL(`${de(W)} · 100`,de(p),de(G))}${twist?`<br>Rest: ${de(G)} − ${de(W)} = ${de(R)}`:""}<br>Antwort: ${twist?c.a2(R):c.a(G)}`});
+  return {titel:"Aufgabe 4",teil:2,teile};
+}
+
+const WAREN=["Sneaker","ein Gaming-Headset","ein Skateboard","Fußballschuhe","ein Rucksack","eine Smartwatch","ein Tablet-Cover"];
+function a5(lh){
+  const teile=[];const w=shuffle(WAREN);
+  if(lh===3){const G=pick([40,60,80,120,200]);const p=pick([25,10,20,50]);const R=G*p/100;
+    teile.push({lab:"a)",text:`${w[0][0].toUpperCase()+w[0].slice(1)} ${w[0].startsWith("Sneaker")||w[0].startsWith("Fuß")?"kosten":"kostet"} ${eur(G)}. Im Sale gibt es ${pr(p)} Rabatt. Berechne den Rabatt in Euro und den neuen Preis.`,
+      items:[NUM({pre:"Rabatt:",ans:R,unit:"€",spiel:"5a"}),NUM({pre:"Neuer Preis:",ans:G-R,unit:"€",spiel:"5a",fehler:[{w:R,h:"Das ist der Rabatt. Der neue Preis ist Preis minus Rabatt."},{w:G+R,h:"Beim Rabatt wird abgezogen, nicht addiert."}]})],selbst:[],
+      loes:`Rabatt: ${XL(`${G} · ${p}`,100,eur(R))}<br>Neuer Preis: ${eur(G)} − ${eur(R)} = ${eur(G-R)}`});
+    const N=pick([50,100,200,300]);const M=N*0.19;
+    teile.push({lab:"b)",text:`${w[1][0].toUpperCase()+w[1].slice(1)} ${w[1].startsWith("Sneaker")||w[1].startsWith("Fuß")?"kosten":"kostet"} netto ${eur(N)}. Dazu kommen 19 % Mehrwertsteuer. Berechne die Mehrwertsteuer und den Bruttopreis.`,
+      items:[NUM({pre:"Mehrwertsteuer:",ans:M,unit:"€",spiel:"5a"}),NUM({pre:"Bruttopreis:",ans:N+M,unit:"€",spiel:"5a",fehler:[{w:N-M,h:"Die Mehrwertsteuer kommt dazu, sie wird nicht abgezogen."},{w:M,h:"Das ist nur die Mehrwertsteuer."}]})],selbst:[],
+      loes:`MwSt.: ${XL(`${N} · 19`,100,eur(M))}<br>Brutto: ${eur(N)} + ${eur(M)} = ${eur(N+M)}`});
+    return {titel:"Aufgabe 5",teil:2,teile};}
+  if(lh===2){
+    const va=pick(["rabatt","vergleich"]);
+    if(va==="rabatt"){let G,p;do{G=pick([79,89,129,149,64]);p=pick([15,20,30,35]);}while(!isInt(G*p));const R=G*p/100;
+      teile.push({lab:"a)",text:`Für ${w[0]} zahlt man normalerweise ${eur(G)}. Beim Black-Friday-Angebot gibt es ${pr(p)} Rabatt. Berechne den Rabatt in Euro und den neuen Preis.`,
+        items:[NUM({pre:"Rabatt:",ans:R,unit:"€",spiel:"5a"}),NUM({pre:"Neuer Preis:",ans:G-R,unit:"€",spiel:"5a",fehler:[{w:R,h:"Das ist der Rabatt. Der neue Preis ist Preis minus Rabatt."}]})],selbst:[],
+        loes:`Rabatt: ${XL(`${G} · ${p}`,100,eur(R))}<br>Neuer Preis: ${eur(G)} − ${eur(R)} = ${eur(G-R)}<br>(Kurzweg: ${100-p} % von ${eur(G)})`});}
+    else{let G,p,B;do{G=pick([89,99,119,139]);p=pick([15,20,25]);B=G*(1-p/100)+pick([-6,-3,3,5]);}while(!isInt(G*p)||!isInt(B*100));const A=G*(1-p/100);
+      teile.push({lab:"a)",text:`${w[0][0].toUpperCase()+w[0].slice(1)}: Laden A verkauft für ${eur(G)} mit ${pr(p)} Rabatt. Laden B verkauft für ${eur(B)} ohne Rabatt. Welcher Laden ist günstiger?`,
+        items:[NUM({pre:"Preis bei Laden A:",ans:A,unit:"€",spiel:"5a",fehler:[{w:G*p/100,h:"Das ist nur der Rabatt."}]}),SEL({pre:"Günstiger ist:",opts:["Laden A","Laden B"],ans:A<B?0:1,spiel:"5a"})],selbst:[],
+        loes:`Laden A: ${100-p} % von ${eur(G)}: ${XL(`${G} · ${100-p}`,100,eur(A))}<br>${A<B?"Laden A":"Laden B"} ist günstiger.`});}
+    let N;do{N=pick([45,64,85,120,250]);}while(!isInt(N*19));const M=N*0.19;
+    teile.push({lab:"b)",text:`${w[1][0].toUpperCase()+w[1].slice(1)} ${w[1].startsWith("Sneaker")||w[1].startsWith("Fuß")?"kosten":"kostet"} netto ${eur(N)}. Dazu kommen 19 % Mehrwertsteuer. Berechne die Mehrwertsteuer und den Bruttopreis.`,
+      items:[NUM({pre:"Mehrwertsteuer:",ans:M,unit:"€",spiel:"5a"}),NUM({pre:"Bruttopreis:",ans:N+M,unit:"€",spiel:"5a",fehler:[{w:N-M,h:"Die Mehrwertsteuer kommt dazu, sie wird nicht abgezogen."}]})],selbst:[],
+      loes:`MwSt.: ${XL(`${N} · 19`,100,eur(M))}<br>Brutto: ${eur(N)} + ${eur(M)} = ${eur(N+M)} (Kurzweg: 119 % von ${eur(N)})`});
+    const S=pick([450,780,1240,960]);const sp=pick([2,3]);
+    const sk=pick([
+      {t:`Die Fahrradwerkstatt schickt eine Rechnung über ${eur(S)}. Bei Zahlung innerhalb von 10 Tagen gibt es ${sp} % Skonto. Wie viel Euro werden überwiesen?`,ans:S*(1-sp/100),l:`${100-sp} % von ${eur(S)}: ${XL(`${S} · ${100-sp}`,100,eur(S*(1-sp/100)))}`,f:[{w:S*sp/100,h:"Das ist das Skonto. Überwiesen wird der Rest."}]},
+      {t:`Eine Rechnung für neue Trikots der Fußballmannschaft beträgt ${eur(S)}. Wer schnell zahlt, bekommt ${sp} % Skonto. Wie viel Euro spart man?`,ans:S*sp/100,l:`${XL(`${S} · ${sp}`,100,eur(S*sp/100))}`,f:[{w:S*(1-sp/100),h:"Das ist der Überweisungsbetrag. Gefragt war die Ersparnis."}]}]);
+    teile.push({lab:"c)",text:sk.t,items:[NUM({pre:"Ergebnis:",ans:sk.ans,unit:"€",spiel:"5a",fehler:sk.f})],selbst:[],loes:sk.l});
+    return {titel:"Aufgabe 5",teil:2,teile};}
+  /* LH 1 */
+  {let N,p;do{p=pick([15,20,25,30,35]);N=pick([60,80,96,120,140,180]);}while(!isInt(N*(100-p)));const X=N*(100-p)/100;
+   teile.push({lab:"a)",text:`${w[0][0].toUpperCase()+w[0].slice(1)} ${w[0].startsWith("Sneaker")||w[0].startsWith("Fuß")?"kosten":"kostet"} nach ${pr(p)} Rabatt nur noch ${eur(X)}. Wie hoch war der Preis vorher?`,
+     items:[NUM({pre:"Alter Preis:",ans:N,unit:"€",spiel:"5a",fehler:[{w:X*(1+p/100),h:`Du hast ${pr(p)} vom neuen Preis dazugerechnet. Der neue Preis ist aber ${100-p} % des alten Preises.`},{w:X+X*p/100,h:`Du hast ${pr(p)} vom neuen Preis dazugerechnet. Der neue Preis ist aber ${100-p} % des alten Preises.`}]})],selbst:[withSp(RW,"5a")],
+     loes:`Neuer Preis ≙ 100 % − ${pr(p)} = ${100-p} %<br>${VG("x",eurZ(X),100-p)}<br>${XL(`${eurZ(X)} · 100`,100-p,eur(N))}`});}
+  {const va=pick(["brutto","enthalten"]);let N;do{N=pick([40,65,80,125,150,240]);}while(!isInt(N*119));const B=N*1.19;
+   if(va==="brutto")teile.push({lab:"b)",text:`Ein Controller kostet mit 19 % Mehrwertsteuer ${eur(B)}. Wie hoch ist der Nettopreis?`,
+     items:[NUM({pre:"Nettopreis:",ans:N,unit:"€",spiel:"5a",fehler:[{w:B*0.81,h:"Du hast 19 % vom Bruttopreis abgezogen. Der Bruttopreis ist aber 119 %."}]})],selbst:[withSp(RW,"5a")],
+     loes:`Brutto ≙ 119 %<br>${VG("x",eurZ(B),119)}<br>${XL(`${eurZ(B)} · 100`,119,eur(N))}`});
+   else teile.push({lab:"b)",text:`Ein Controller kostet mit 19 % Mehrwertsteuer ${eur(B)}. Wie viel Euro Mehrwertsteuer sind im Preis enthalten?`,
+     items:[NUM({pre:"Mehrwertsteuer:",ans:B-N,unit:"€",spiel:"5a",fehler:[{w:B*0.19,h:"Du hast 19 % vom Bruttopreis berechnet. Die 19 % beziehen sich aber auf den Nettopreis."}]})],selbst:[withSp(RW,"5a")],
+     loes:`Brutto ≙ 119 %: ${XL(`${eurZ(B)} · 100`,119,eur(N))} (netto)<br>MwSt.: ${eur(B)} − ${eur(N)} = ${eur(B-N)}`});}
+  {let S,sp;do{S=pick([450,650,800,1250,960]);sp=pick([2,3]);}while(!isInt(S*(100-sp)));const U=S*(100-sp)/100;
+   teile.push({lab:"c)",text:`Nach Abzug von ${sp} % Skonto überweist der Schulförderverein ${eur(U)} für neue Bälle. Wie hoch war die Rechnung?`,
+     items:[NUM({pre:"Rechnung:",ans:S,unit:"€",spiel:"5a",fehler:[{w:U*(1+sp/100),h:`Du hast ${sp} % vom Überweisungsbetrag dazugerechnet. Der Überweisungsbetrag ist ${100-sp} % der Rechnung.`}]})],selbst:[],
+     loes:`${VG("x",eurZ(U),100-sp)}, ${XL(`${eurZ(U)} · 100`,100-sp,eur(S))}`});}
+  return {titel:"Aufgabe 5",teil:2,teile};
+}
+
+const UMFR=[
+ {th:"Lieblingsessen in der Mensa",k:["Pizza","Nudeln","Döner","Salat"]},
+ {th:"Handyzeit pro Tag",k:["unter 1 h","1 bis 2 h","2 bis 3 h","über 3 h"]},
+ {th:"Lieblings-Spielgenre",k:["Jump & Run","Sport","Rennspiele","Rätsel"]},
+ {th:"Lieblings-Haustier",k:["Hund","Katze","Pferd","Kaninchen"]}];
+
+function a6(lh){
+  const teile=[];const u=pick(UMFR);
+  if(lh===3){const ps=pick([[50,25,25],[40,30,30],[50,30,20],[60,20,20]]);const k=u.k.slice(0,3);
+    teile.push({lab:"",text:`Umfrage „${u.th}“: Berechne die Winkel für ein Kreisdiagramm. Tipp: 100 % ≙ 360°, also 1 % ≙ 3,6°. (Alle richtig: 2 P., ein Fehler: 1 P.)`,
+      tabelle:{kopf:["Antwort","Anteil","Winkel"],zeilen:k.map((x,i)=>[x,pr(ps[i])])},
+      gruppe:2,items:ps.map((p,i)=>NUM({pre:k[i]+":",ans:p*3.6,unit:"°",pts:0,tol:0.5,spiel:"5b",fehler:[{w:p,h:"Der Prozentsatz ist noch kein Winkel: mit 3,6° multiplizieren."}]})),selbst:[],
+      loes:ps.map((p,i)=>`${k[i]}: ${p} · 3,6° = ${de(p*3.6)}°`).join("<br>")});
+    return {titel:"Aufgabe 6",teil:2,teile};}
+  if(lh===2){const ps=pick([[35,25,30,10],[45,20,15,20],[30,40,25,5],[15,35,40,10]]);
+    teile.push({lab:"a)",text:`Umfrage „${u.th}“: Berechne die Winkel für ein Kreisdiagramm.`,tabelle:{kopf:["Antwort","Anteil","Winkel"],zeilen:u.k.map((x,i)=>[x,pr(ps[i])])},
+      items:ps.map((p,i)=>NUM({pre:u.k[i]+":",ans:p*3.6,unit:"°",pts:0.5,tol:0.5,spiel:"5b",fehler:[{w:p,h:"Der Prozentsatz ist noch kein Winkel: mit 3,6° multiplizieren."}]})),selbst:[],
+      loes:ps.map((p,i)=>`${u.k[i]}: ${p} · 3,6° = ${de(p*3.6)}°`).join("<br>")});}
+  else{let N,ns;do{N=pick([25,40,50,60,80]);ns=[rnd(1,N/2),rnd(1,N/3),rnd(1,N/4)];ns.push(N-ns[0]-ns[1]-ns[2]);}while(ns[3]<1);
+    const wk=ns.map(n=>Math.round(n/N*360));
+    teile.push({lab:"a)",text:`${N} Kinder wurden zum Thema „${u.th}“ befragt. Berechne die Winkel für ein Kreisdiagramm. Runde auf ganze Grad.`,tabelle:{kopf:["Antwort","Anzahl","Winkel"],zeilen:u.k.map((x,i)=>[x,String(ns[i])])},
+      items:ns.map((n,i)=>NUM({pre:u.k[i]+":",ans:wk[i],unit:"°",pts:0.5,tol:0.6,spiel:"5b",fehler:[{w:n/N*100,h:"Das ist der Prozentsatz. Für den Winkel noch mit 3,6° multiplizieren."}]})),selbst:[],
+      loes:ns.map((n,i)=>`${u.k[i]}: ${fr(n,N)} = ${de(n/N*100,2)} %, ${de(n/N*100,2)} · 3,6° ≈ ${wk[i]}°`).join("<br>")});}
+  /* b) ablesen */
+  const vb=pick(["streifen","kreis"]);
+  if(vb==="streifen"){const L=pick([5,8]);const N=pick(L===5?[40,60,80]:[40,80,120]);let segs;
+    if(L===5)segs=pick([[2,1.5,1.5],[1,2.5,1.5],[1.5,1,2.5]]);else segs=pick([[2,4,2],[3,2,3],[4,1,3]]);
+    const namen=["Fußball","Schwimmen","Tanzen"];const ps=segs.map(s=>s/L*100);
+    const sv=`<svg viewBox="0 0 470 90" class="streifen"><g>${(()=>{let x=15,o="";const sc=440/L;const col=["#7fd3e6","#ffb347","#b9e28c"];segs.forEach((s,i)=>{o+=`<rect x="${x}" y="15" width="${s*sc}" height="34" fill="${col[i]}" stroke="#1b2559" stroke-width="2"/><text x="${x+s*sc/2}" y="37" text-anchor="middle" font-size="14" font-weight="700">${namen[i]}</text>`;x+=s*sc;});for(let i=0;i<=L*2;i++){const xx=15+i*sc/2;o+=`<line x1="${xx}" y1="52" x2="${xx}" y2="${i%2?58:62}" stroke="#1b2559" stroke-width="1.5"/>${i%2?"":`<text x="${xx}" y="78" text-anchor="middle" font-size="13">${i/2}</text>`}`;}return o;})()}</g><text x="455" y="88" text-anchor="end" font-size="11">Länge in cm</text></svg>`;
+    teile.push({lab:"b)",text:`${N} Kinder wurden nach ihrem Lieblingssport gefragt. Das Streifendiagramm ist ${L} cm lang. Lies ab und berechne die Anzahl der Kinder für ${namen[0]} und ${namen[2]}.`,svg:sv,
+      items:[NUM({pre:namen[0]+":",ans:N*ps[0]/100,unit:"",spiel:"5c",fehler:[{w:ps[0],h:"Das ist der Prozentsatz. Gefragt war die Anzahl."}]}),NUM({pre:namen[2]+":",ans:N*ps[2]/100,unit:"",spiel:"5c",fehler:[{w:ps[2],h:"Das ist der Prozentsatz. Gefragt war die Anzahl."}]})],selbst:[],
+      loes:`${L} cm ≙ 100 %, 1 cm ≙ ${de(100/L)} %<br>${namen[0]}: ${de(segs[0])} cm ≙ ${pr(ps[0])}, ${pr(ps[0])} von ${N} = ${de(N*ps[0]/100)}<br>${namen[2]}: ${de(segs[2])} cm ≙ ${pr(ps[2])}, ${pr(ps[2])} von ${N} = ${de(N*ps[2]/100)}`});}
+  else{const p=pick([15,35,45,55,30]);const ang=p*3.6;const N=pick([40,60,80,120]);
+    teile.push({lab:"b)",text:`Im Kreisdiagramm „Lieblings-Social-Media-App“ hat der blaue Teil „Video-App“ einen Winkel von ${de(ang)}°. Es wurden ${N} Jugendliche befragt.`,svg:kreisSVG(ang,"Video-App"),
+      items:[NUM({pre:"Prozentsatz:",ans:p,unit:"%",spiel:"5c",fehler:[{w:ang,h:"Der Winkel ist noch kein Prozentsatz: durch 3,6 dividieren."}]}),NUM({pre:"Anzahl:",ans:N*p/100,unit:"",spiel:"5c"})],selbst:[],
+      loes:`${de(ang)}° : 3,6° = ${de(p)}, also ${pr(p)}<br>${pr(p)} von ${N} = ${de(N*p/100)}`});}
+  return {titel:"Aufgabe 6",teil:2,teile};
+}
+
+function a7(lh){
+  const teile=[];
+  {let K,p;do{K=pick([1200,2500,800,3600,1450]);p=pick([1.5,2,2.5,3.5,4]);}while(!isInt(K*p));const Z=K*p/100;
+   const t=pick([`Ole legt ${eur(K)} von seinem Konfirmationsgeld auf ein Tagesgeldkonto mit ${pr(p)} Zinsen. Wie viel Euro Zinsen bekommt er nach einem Jahr?`,
+                 `Die Schülerfirma leiht sich für eine Kaffeemaschine ${eur(K)} zu ${pr(p)} Zinsen. Wie viel Euro Zinsen muss sie nach einem Jahr zahlen?`]);
+   teile.push({lab:"a)",text:t,items:[NUM({pre:"Zinsen:",ans:Z,unit:"€",spiel:"5d",fehler:[{w:K+Z,h:"Das ist das Guthaben mit Zinsen. Gefragt waren nur die Zinsen."},{w:K*p,h:"Du hast vergessen, durch 100 zu dividieren."}]})],selbst:[],loes:`${XL(`${K} · ${de(p)}`,100,eur(Z))}`});}
+  if(lh===2){let K,Z;do{K=pick([400,600,750,1500,2400]);Z=pick([6,9,12,15,18,24,30,36]);}while(!isInt(Z*1000/K)||Z*100/K>6||Z*100/K<0.5);const p=Z*100/K;
+    teile.push({lab:"b)",sach:true,text:`Für ${eur(K)} Guthaben bekommt Emma nach einem Jahr ${eur(Z)} Zinsen. Berechne den Zinssatz.`,
+      items:[NUM({pre:"Zinssatz:",ans:p,unit:"%",tol:0.05,spiel:"5d",fehler:[{w:K/Z,h:"Du hast Guthaben und Zinsen vertauscht."}]})],selbst:[withSp(RW,"5d")],
+      loes:`${VG(K,Z,"x")}<br>${XL(`${Z} · 100`,K,de(p))}<br>Der Zinssatz beträgt ${pr(p)}.`});}
+  else{const v=pick(["kapital","gesamt"]);
+    if(v==="kapital"){let K,p;do{K=pick([1500,2000,2400,3200,4000]);p=pick([1.5,2,2.5,3,4]);}while(!isInt(K*p));const Z=K*p/100;
+      teile.push({lab:"b)",sach:true,text:`Jonas möchte nach einem Jahr ${eur(Z)} Zinsen bekommen. Die Bank zahlt ${pr(p)} Zinsen. Wie viel Geld muss er anlegen?`,
+        items:[NUM({pre:"Guthaben:",ans:K,unit:"€",spiel:"5d",fehler:[{w:Z*p/100,h:"Du hast p % von den Zinsen berechnet. Gesucht ist das Guthaben (Grundwert)."}]})],selbst:[withSp(RW,"5d")],
+        loes:`${VG("x",eurZ(Z),de(p))}<br>${XL(`${eurZ(Z)} · 100`,de(p),eur(K))}`});}
+    else{let K,p;do{K=pick([1200,1500,1800,2200]);p=pick([4,5,6,7.5]);}while(!isInt(K*p));const Z=K*p/100;
+      teile.push({lab:"b)",sach:true,text:`Leas Eltern nehmen für ein E-Bike einen Kredit über ${eur(K)} zu ${pr(p)} Zinsen auf. Nach einem Jahr zahlen sie alles auf einmal zurück. Wie viel Euro zahlen sie insgesamt zurück?`,
+        items:[NUM({pre:"Insgesamt:",ans:K+Z,unit:"€",spiel:"5d",fehler:[{w:Z,h:"Das sind nur die Zinsen. Zurückgezahlt wird Kredit plus Zinsen."}]})],selbst:[withSp(RW,"5d")],
+        loes:`Zinsen: ${XL(`${K} · ${de(p)}`,100,eur(Z))}<br>Insgesamt: ${eur(K)} + ${eur(Z)} = ${eur(K+Z)}`});}}
+  return {titel:"Aufgabe 7",teil:2,teile};
+}
+
+function zusatz(lh){
+  if(lh===3){const G=pick([24,32,40,48]);const p=pick([25,50]);const A=G*(1-p/100);const B=A+pick([-2,2,-3,3]);
+    return {titel:"Zusatzaufgabe ★",teil:2,zusatz:true,teile:[{lab:"",sach:true,text:`Der Fuchs 🦊 möchte einen Fußball kaufen. Im Sportladen kostet er ${eur(G)}, heute gibt es ${pr(p)} Rabatt. Im Internet kostet derselbe Ball ${eur(B)}. Wo ist der Ball günstiger? Rechne.`,
+      items:[SEL({pre:"Günstiger ist er:",opts:["im Sportladen","im Internet"],ans:A<B?0:1})],selbst:[{text:"Ich habe den Preis im Sportladen richtig berechnet.",pts:1}],
+      loes:`Sportladen: ${eur(G)} − ${eur(G*p/100)} = ${eur(A)}<br>${A<B?"Im Sportladen":"Im Internet"} ist er günstiger.`}]};}
+  if(lh===2){const m=pick([9.99,12.99,7.99]);const j=pick([99,119,79].filter(x=>x<m*12));const s=m*12-j;const p=s*100/(m*12);
+    return {titel:"Zusatzaufgabe ★",teil:2,zusatz:true,teile:[{lab:"",sach:true,text:`Ein Streaming-Abo kostet ${eur(m)} pro Monat. Das Jahresabo kostet ${eur(j)}. Wie viel Prozent spart man mit dem Jahresabo im Vergleich zu 12 Monatszahlungen? Runde auf eine Stelle nach dem Komma.`,
+      items:[NUM({pre:"Ersparnis:",ans:Math.round(p*10)/10,unit:"%",tol:0.06})],selbst:[{text:"Mein Rechenweg (Jahrespreis, Ersparnis, Prozentsatz) ist vollständig.",pts:1}],
+      loes:`12 · ${eur(m)} = ${eur(m*12)}, Ersparnis: ${eur(m*12)} − ${eur(j)} = ${eur(s)}<br>${XL(`${eurZ(s)} · 100`,eurZ(m*12),"≈ "+de(p,1))} %`}]};}
+  const a=pick([20,25,30]);const b=a+5;const r=pick([50,40]);const mon=6;const A=12*a,B=mon*b*(1-r/100)+(12-mon)*b;const g=A<B?"A":"B";const p=Math.abs(A-B)*100/Math.max(A,B);
+  return {titel:"Zusatzaufgabe ★",teil:2,zusatz:true,teile:[{lab:"",sach:true,text:`Zwei Handyverträge: Vertrag A kostet ${eur(a)} im Monat. Vertrag B kostet ${eur(b)} im Monat, aber die ersten ${mon} Monate gibt es ${r} % Rabatt. Welcher Vertrag ist im ersten Jahr günstiger, und um wie viel Prozent ist er günstiger als der teurere? Runde auf eine Stelle nach dem Komma.`,
+    items:[SEL({pre:"Günstiger ist:",opts:["Vertrag A","Vertrag B","beide gleich"],ans:near(A,B)?2:A<B?0:1}),NUM({pre:"Um:",ans:Math.round(p*10)/10,unit:"%",tol:0.06})],selbst:[],
+    loes:`A: 12 · ${eur(a)} = ${eur(A)}<br>B: ${mon} · ${eur(b*(1-r/100))} + ${12-mon} · ${eur(b)} = ${eur(B)}<br>Vertrag ${g} ist günstiger, um ${eur(Math.abs(A-B))}: ${XL(`${eurZ(Math.abs(A-B))} · 100`,eurZ(Math.max(A,B)),"≈ "+de(p,1))} %`}]};
+}
+
+function erzeugeArbeit(lh){
+  const t1=[t1a(lh),t1b(lh),t1c(lh)];
+  const t2=lh===3?[a1(lh),a2(lh),a3(lh),a4(lh),a5(lh),a6(lh)]:[a1(lh),a2(lh),a3(lh),a4(lh),a5(lh),a6(lh),a7(lh)];
+  t2.push(zusatz(lh));
+  return t1.concat(t2);
+}
+
+
+/* ================= Probearbeit Prozentrechnung · Oberfläche ================= */
+const TKEY="trainer-prozentrechnung-v1", PKEY="probearbeit-prozent-v1", CODE_H=1428710757;
+const T1_SEK=10*60, T2_SEK=45*60;
+const NEED={1:3,2:2,3:1};
+const LEVELS=[
+ {nr:1,name:"Grundbegriffe",spiele:[["1a","1-1","Umwandeln und Erweitern"],["1b","1-2","Prozent und Promille"],["1c","1-3","G, W und p % erkennen"],["1d","1-4","Prozentwert im Kopf"]]},
+ {nr:2,name:"Prozentwert",spiele:[["2a","2-1","Verhältnisgleichung"],["2b","2-2","Taschenrechner"],["2c","2-3","Sachaufgaben"]]},
+ {nr:3,name:"Prozentsatz",spiele:[["3a","3-1","p % berechnen"],["3b","3-2","Sachaufgaben"],["3c","3-3","Prozentsätze erkennen"]]},
+ {nr:4,name:"Grundwert",spiele:[["4a","4-1","G berechnen"],["4b","4-2","Sachaufgaben"],["4c","4-3","Grundwert im Kopf"]]},
+ {nr:5,name:"Rabatte & Co.",spiele:[["5a","5-1","Rabatt, Skonto, MwSt."],["5b","5-2","Diagramme zeichnen"],["5c","5-3","Diagramme ablesen"],["5d","5-4","Zinsen"]]}];
+const SPIEL={};LEVELS.forEach(l=>l.spiele.forEach(([id,nr,name])=>SPIEL[id]={id,nr,name,lv:l.nr,lvname:l.name}));
+const ALLE=Object.keys(SPIEL);
+
+const codeHash=t=>{let h=5381;for(const c of t)h=(h*33^c.charCodeAt(0))>>>0;return h;};
+const ladeJ=(k,d)=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):d;}catch(e){return d;}};
+let T=ladeJ(TKEY,{stars:{},lehrer:false});T.stars=T.stars||{};
+let P=Object.assign({lehrer:false,versuche:[],lauf:null,letzte:null},ladeJ(PKEY,{}));
+const save=()=>{try{localStorage.setItem(PKEY,JSON.stringify(P));}catch(e){}};
+const stars=id=>T.stars[id]||0;
+const offenFuer=lh=>P.lehrer||T.lehrer||ALLE.every(id=>stars(id)>=NEED[lh]);
+const geschafft=lh=>ALLE.filter(id=>stars(id)>=NEED[lh]).length;
+const app=document.getElementById("app");
+const sternR=(n,m)=>"★".repeat(Math.min(n,m))+"☆".repeat(Math.max(0,m-n));
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
+const deP=x=>de(Math.round(x*2)/2,1);
+const noteVon=pz=>pz>=91.5?1:pz>=80?2:pz>=60?3:pz>=45?4:pz>=25?5:6;
+const LHname={1:"Lernhaus 1",2:"Lernhaus 2",3:"Lernhaus 3"};
+const maxPunkte=lh=>({t1:10,t2:lh===3?20:30,z:2});
+let uhr=null;
+
+/* ---------- Startseite ---------- */
+function start(){
+  clearInterval(uhr);T=ladeJ(TKEY,{stars:{},lehrer:false});T.stars=T.stars||{};
+  let h=`<p class="sub">Deine Generalprobe für die Klassenarbeit: Teil 1 ohne Taschenrechner (10 Minuten), Teil 2 mit Taschenrechner und Tafelwerk (45 Minuten). Jedes Mal kommen neue Aufgaben. Ob du richtig liegst, erfährst du erst bei der Auswertung. Rechenwege und Antwortsätze schreibst du wie in der echten Arbeit auf Papier oder in deinen Hefter – eingetippt wird nur das Ergebnis.</p>`;
+  if(P.lauf)h+=`<section class="lv aktiv"><div class="lvkopf"><div><div class="tag">ANGEFANGEN</div><h2>Deine Probearbeit läuft noch</h2><div class="klein">${LHname[P.lauf.lh]} · Teil ${P.lauf.teil}. Die Uhr läuft weiter.</div></div></div><div class="bossrow"><button class="btn gold" id="weiter">Weiterschreiben</button><button class="btn hell" id="verwerfen">Verwerfen</button></div></section>`;
+  h+=`<div class="lhwahl">`;
+  for(const lh of [1,2,3]){const o=offenFuer(lh),m=maxPunkte(lh),g=geschafft(lh);
+    h+=`<section class="lv ${o?"aktiv":"zu"}"><div class="badge">${o?"📝":"🔒"}</div><div class="lvkopf"><div><div class="tag">${LHname[lh].toUpperCase()}</div><h2>Probearbeit ${LHname[lh]}</h2>
+      <div class="klein">Teil 1: ${m.t1} P. · Teil 2: ${m.t2} P. · Zusatzaufgabe: ${m.z} P.</div>
+      <div class="klein">${o?"Freigeschaltet.":`Erscheint, wenn jedes Spiel in Level 1 bis 5 mindestens ${sternR(NEED[lh],NEED[lh])} hat. Geschafft: ${g} von ${ALLE.length} Spielen.`}</div></div></div>
+      ${o?`<div class="bossrow"><button class="btn ${P.lauf?"hell":"gold"}" data-start="${lh}" ${P.lauf?"disabled":""}>📝 Probearbeit starten</button></div>`:""}</section>`;}
+  h+=`</div>`;
+  if(P.letzte)h+=`<div class="bossrow"><button class="btn hell" id="letzte">Letzte Auswertung ansehen</button></div>`;
+  if(P.versuche.length){const v=P.versuche.slice(-8);
+    h+=`<section class="lv verlauf"><div class="tag">DEIN VERLAUF</div><div class="balken">${v.map(x=>`<div class="bal"><div class="bfill n${x.note}" style="height:${Math.max(6,x.pz)}%"></div><div class="blab">${x.note}</div><div class="bdat">${x.datum}<br>LH ${x.lh}</div></div>`).join("")}</div>
+      <div class="klein">${v.map((x,i)=>`Versuch ${P.versuche.length-v.length+i+1}: ${deP(x.p)} von ${x.max} P.${x.z?` + ${deP(x.z)} ZP`:""} (${Math.round(x.pz)} %) → Note ${x.note}`).join("<br>")}</div></section>`;}
+  h+=`<div class="info"><b>Schon gewusst?</b> Das Zeichen % ist aus einer Abkürzung entstanden: Italienische Kaufleute schrieben im 15. Jahrhundert „per cento“ (für hundert) als „p cento“ und später immer kürzer – bis daraus unser Prozentzeichen wurde.</div>`;
+  h+=`<details class="lehrer"><summary>Für Lehrkräfte</summary><div class="zeile"><input id="code" type="password" placeholder="Lehrer-Code" autocomplete="off"><button class="btn hell" id="codeok">Alle Probearbeiten freischalten</button>${P.lehrer?`<button class="btn hell" id="sperr">Wieder sperren</button>`:""}</div><div class="klein" id="codemsg"></div></details>`;
+  app.innerHTML=h;
+  app.querySelectorAll("[data-start]").forEach(b=>b.addEventListener("click",()=>neueArbeit(+b.dataset.start)));
+  const w=document.getElementById("weiter");if(w)w.onclick=arbeit;
+  const vw=document.getElementById("verwerfen");if(vw)vw.onclick=()=>{if(confirm("Angefangene Probearbeit wirklich verwerfen?")){P.lauf=null;save();start();}};
+  const l=document.getElementById("letzte");if(l)l.onclick=()=>auswertung(P.letzte,2);
+  document.getElementById("codeok").onclick=()=>{const c=document.getElementById("code").value.trim();if(codeHash(c)===CODE_H){P.lehrer=true;save();start();}else document.getElementById("codemsg").textContent="Der Code stimmt nicht.";};
+  const sp=document.getElementById("sperr");if(sp)sp.onclick=()=>{P.lehrer=false;save();start();};
+  window.scrollTo(0,0);
+}
+
+function neueArbeit(lh){P.lauf={lh,aufgaben:erzeugeArbeit(lh),antw:{},teil:1,t1:Date.now(),t2:null};save();arbeit();}
+
+/* ---------- Eingaben zeichnen ---------- */
+function itemHTML(it,k,val,korr){
+  const dis=korr?"disabled":"";const v=val==null?"":val;
+  let mark="";if(korr){mark=korr.html;}
+  if(it.typ==="num"){
+    const inp=`<input class="eing ${korr?korr.cls:""}" inputmode="decimal" autocomplete="off" data-k="${k}" value="${String(v).replace(/"/g,"&quot;")}" ${dis} aria-label="Ergebnis">`;
+    const feld=it.bruch?`<span class="fr"><span>${inp}</span><span>${it.bruch}</span></span>`:inp+(it.unit?` <span class="einh">${it.unit}</span>`:"")+(it.post?` ${it.post}`:"");
+    if(it.inline)return `<div class="item"><div class="zeile">${it.pre} ${feld}${mark}</div></div>`;
+    return `<div class="item"><div class="itext">${it.pre}</div>${it.svg?`<div class="fig">${it.svg}</div>`:""}<div class="zeile">${it.lbl?it.lbl+" ":""}${feld}${mark}</div></div>`;}
+  if(it.inline){return `<div class="item"><div class="zeile">${it.pre}<select data-k="${k}" ${dis} class="${korr?korr.cls:""}"><option value=""> ? </option>${it.opts.map((o,i)=>`<option value="${i}" ${String(v)===String(i)?"selected":""}>${o}</option>`).join("")}</select>${it.post||""}${mark}</div></div>`;}
+  return `<div class="item"><div class="itext">${it.pre}</div><div class="wahl">${it.opts.map((o,i)=>`<button type="button" class="wbtn ${String(v)===String(i)?"gew":""} ${korr&&i===it.ans?"richtig":""}" data-k="${k}" data-o="${i}" ${dis}>${o}</button>`).join("")}</div>${mark}</div>`;
+}
+const vorlesen=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g," ").replace(/🦊/g,"").replace(/€/g," Euro").replace(/%/g," Prozent"));u.lang="de-DE";u.rate=.92;speechSynthesis.speak(u);}catch(e){}};
+function tabelleHTML(tb){const k=tb.kopf.slice(0,2);return `<table class="tab"><tr>${k.map(x=>`<th>${x}</th>`).join("")}</tr>${tb.zeilen.map(z=>`<tr>${z.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table>`;}
+function teilPunkte(t){return (t.gruppe||0)+t.items.reduce((a,i)=>a+i.pts,0)+t.selbst.reduce((a,s)=>a+s.pts,0);}
+
+/* ---------- Arbeit schreiben ---------- */
+function arbeit(){
+  const L=P.lauf;if(!L)return start();
+  const teil=L.teil;const lh=L.lh;
+  let h=`<div class="bar noprint"><span class="titel">Probearbeit · Teil ${teil}<small>${teil===1?"ohne Taschenrechner und Tafelwerk":"mit Taschenrechner und Tafelwerk"} · ${LHname[lh]}</small></span><span id="uhr" class="fehlz"></span><button class="btn hell" id="abbr">Abbrechen</button></div>`;
+  L.aufgaben.forEach((a,ai)=>{if(a.teil!==teil)return;
+    const pts=a.teile.reduce((s,t)=>s+teilPunkte(t),0);
+    h+=`<section class="card aufg"><div class="akopf"><h3>${a.titel}</h3><span class="pkt">${deP(pts)} ${a.zusatz?"Zusatzpunkte":"P."}</span></div>`;
+    a.teile.forEach((t,ti)=>{
+      const sp=lh===3&&t.sach&&t.text.replace(/<[^>]+>/g,"").length>110?`<button class="laut noprint" data-laut="${ai}-${ti}" aria-label="Vorlesen">🔊</button>`:"";
+      h+=`<div class="teil">${t.lab?`<b class="lab">${t.lab}</b> `:""}<div class="ttext">${t.text}${sp}</div>${t.svg?`<div class="fig">${t.svg}</div>`:""}${t.tabelle?tabelleHTML(t.tabelle):""}${t.items.map((it,ii)=>itemHTML(it,`${ai}-${ti}-${ii}`,L.antw[`${ai}-${ti}-${ii}`],null)).join("")}${t.selbst.length?`<div class="papier">✏️ Rechenweg${t.selbst.length>1||t.sach?" und Antwortsatz":""} auf Papier</div>`:""}</div>`;});
+    h+=`</section>`;});
+  h+=`<div class="bossrow noprint">${teil===1?`<button class="btn gold" id="ab1">Teil 1 abgeben – jetzt Taschenrechner nehmen</button>`:`<button class="btn gold" id="ab2">Probearbeit abgeben</button>`}</div>`;
+  app.innerHTML=h;
+  app.querySelectorAll("input.eing").forEach(i=>i.addEventListener("input",()=>{if(i.value.includes("*"))i.value=i.value.replace(/\*/g,"·");L.antw[i.dataset.k]=i.value;save();}));
+  app.querySelectorAll("select").forEach(s=>s.addEventListener("change",()=>{L.antw[s.dataset.k]=s.value;save();}));
+  app.querySelectorAll(".wbtn").forEach(b=>b.addEventListener("click",()=>{L.antw[b.dataset.k]=b.dataset.o;save();app.querySelectorAll(`.wbtn[data-k="${b.dataset.k}"]`).forEach(x=>x.classList.toggle("gew",x===b));}));
+  app.querySelectorAll("[data-laut]").forEach(b=>b.addEventListener("click",()=>{const [ai,ti]=b.dataset.laut.split("-").map(Number);vorlesen(L.aufgaben[ai].teile[ti].text);}));
+  document.getElementById("abbr").onclick=()=>{if(confirm("Probearbeit abbrechen? Deine Eingaben gehen verloren.")){P.lauf=null;save();start();}};
+  const b1=document.getElementById("ab1");if(b1)b1.onclick=()=>{if(confirm("Teil 1 abgeben? Danach kannst du Teil 1 nicht mehr ändern."))teil2();};
+  const b2=document.getElementById("ab2");if(b2)b2.onclick=()=>{if(confirm("Probearbeit jetzt abgeben?"))abgabe(false);};
+  clearInterval(uhr);tick();uhr=setInterval(tick,1000);window.scrollTo(0,0);
+}
+function tick(){const L=P.lauf;if(!L){clearInterval(uhr);return;}
+  const rest=L.teil===1?T1_SEK-(Date.now()-L.t1)/1000:T2_SEK-(Date.now()-L.t2)/1000;
+  const u=document.getElementById("uhr");if(u){u.textContent="⏱ noch "+mmss(rest);u.classList.toggle("zuviel",rest<=300);}
+  if(rest<=0){if(L.teil===1){alert("Die Zeit für Teil 1 ist um. Jetzt geht es mit dem Taschenrechner weiter.");teil2();}else{abgabe(true);}}}
+function teil2(){const L=P.lauf;L.teil=2;L.t2=Date.now();save();arbeit();}
+
+/* ---------- Bewerten ---------- */
+function zahl(s){if(s==null)return null;s=String(s).replace(/−/g,"-").replace(/\s/g,"").replace(/[^0-9,.\-]/g,"");if(!s||s==="-")return null;
+  if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const v=parseFloat(s);return isFinite(v)?v:null;}
+function bewerteItem(it,val){
+  if(it.typ==="sel"){if(val==null||val==="")return {st:"leer",p:0};return +val===it.ans?{st:"ok",p:it.pts}:{st:"falsch",p:0};}
+  const v=zahl(val);if(v==null)return {st:"leer",p:0};
+  if(Math.abs(v-it.ans)<=it.tol+1e-9)return {st:"ok",p:it.pts};
+  for(const f of it.fehler||[])if(Math.abs(v-f.w)<=Math.max(it.tol,0.005)+1e-9&&Math.abs(f.w-it.ans)>it.tol)return {st:"falsch",p:0,hint:f.h};
+  if(Math.abs(v-it.ans)<=Math.max(it.tol*10,Math.abs(it.ans)*0.01))return {st:"blau",p:it.pts/2,hint:"Knapp daneben – prüfe das Runden."};
+  return {st:"falsch",p:0};}
+function anzeigeWert(it,val){if(it.typ==="sel")return val===""||val==null?"–":it.opts[+val];return val==null||val===""?"–":String(val);}
+function richtigWert(it){if(it.typ==="sel")return it.opts[it.ans];return (it.unit==="€"?eurZ(it.ans):de(it.ans,2))+(it.unit?" "+it.unit:"");}
+function auswerten(V){
+  let p1=0,p2=0,z=0;const proSpiel={};const hints=[];
+  V.aufgaben.forEach((a,ai)=>a.teile.forEach((t,ti)=>{
+    let tp=0;const res=t.items.map((it,ii)=>{const k=`${ai}-${ti}-${ii}`;const r=bewerteItem(it,V.antw[k]);
+      if(r.hint&&r.st==="falsch")hints.push({titel:a.titel+(t.lab?" "+t.lab:""),h:r.hint});return r;});
+    if(t.gruppe){const ok=res.filter(r=>r.st==="ok").length,n=res.length;tp+=ok===n?t.gruppe:ok===n-1?t.gruppe/2:0;}
+    res.forEach(r=>tp+=r.p);
+    t.selbst.forEach((s,si)=>{if(V.selbst[`${ai}-${ti}-s${si}`])tp+=s.pts;});
+    if(a.zusatz)z+=tp;else if(a.teil===1)p1+=tp;else p2+=tp;
+    if(!a.zusatz){const spiele=new Set(t.items.map(i=>i.spiel).concat(t.selbst.map(s=>s.spiel)).filter(Boolean));
+      /* Punkte je Spiel: jede Eingabe/jedes Häkchen zählt für sein Spiel */
+      t.items.forEach((it,ii)=>{if(!it.spiel)return;const e=proSpiel[it.spiel]||(proSpiel[it.spiel]={p:0,m:0});const m=t.gruppe?t.gruppe/t.items.length:it.pts;e.m+=m;e.p+=t.gruppe?(res[ii].st==="ok"?m:0):res[ii].p;});
+      t.selbst.forEach((s,si)=>{if(!s.spiel)return;const e=proSpiel[s.spiel]||(proSpiel[s.spiel]={p:0,m:0});e.m+=s.pts;if(V.selbst[`${ai}-${ti}-s${si}`])e.p+=s.pts;});}
+  }));
+  const r2=x=>Math.round(x*2)/2;p1=r2(p1);p2=r2(p2);z=r2(z);const m=maxPunkte(V.lh);const max=m.t1+m.t2;const pz=Math.min(100,(p1+p2+z)/max*100);
+  return {p1,p2,z,max,pz,note:noteVon(pz),proSpiel,hints};
+}
+
+function abgabe(zeit){clearInterval(uhr);const L=P.lauf;
+  const d=new Date();const V={lh:L.lh,aufgaben:L.aufgaben,antw:L.antw,selbst:{},datum:`${d.getDate()}.${d.getMonth()+1}.`,zeit,nr:P.versuche.length};
+  P.letzte=V;P.lauf=null;const E=auswerten(V);P.versuche.push({datum:V.datum,lh:V.lh,p:E.p1+E.p2,z:E.z,max:E.max,pz:E.pz,note:E.note});save();
+  auswertung(V,1);}
+function speichereVersuch(V){const E=auswerten(V);const x=P.versuche[V.nr];if(x)Object.assign(x,{p:E.p1+E.p2,z:E.z,pz:E.pz,note:E.note});P.letzte=V;save();}
+
+/* ---------- Auswertung ---------- */
+function korrHTML(V,nurAnsicht){
+  let h="";
+  V.aufgaben.forEach((a,ai)=>{
+    h+=`<section class="card aufg korr"><div class="akopf"><h3>${a.titel} <small>${a.teil===1?"· Teil 1":"· Teil 2"}</small></h3></div>`;
+    a.teile.forEach((t,ti)=>{
+      h+=`<div class="teil">${t.lab?`<b class="lab">${t.lab}</b> `:""}<div class="ttext">${t.text}</div>${t.svg?`<div class="fig">${t.svg}</div>`:""}${t.tabelle?tabelleHTML(t.tabelle):""}`;
+      t.items.forEach((it,ii)=>{const k=`${ai}-${ti}-${ii}`;const r=bewerteItem(it,V.antw[k]);
+        const cls=r.st==="ok"?"gut":r.st==="blau"?"blau":"schlecht";
+        const mk=r.st==="ok"?` <span class="mk gut">✓</span>`:`<span class="mk ${r.st==="blau"?"blau":"schlecht"}">${r.st==="leer"?"keine Antwort":"✗"} · richtig: <b>${richtigWert(it)}</b></span>${r.hint?`<div class="hint">💡 ${r.hint}</div>`:""}`;
+        h+=itemHTML(it,k,it.typ==="sel"?V.antw[k]:V.antw[k],{cls,html:mk});});
+      h+=`<div class="loes"><div class="ltitel">Musterlösung</div>${t.loes}</div>`;
+      if(t.selbst.length){h+=`<div class="selbst"><div class="ltitel">Vergleiche mit deinem Rechenweg und hake ehrlich ab:</div>${t.selbst.map((s,si)=>{const k=`${ai}-${ti}-s${si}`;return `<label class="hk"><input type="checkbox" data-s="${k}" ${V.selbst[k]?"checked":""} ${nurAnsicht?"disabled":""}> ${s.text} <span class="pkt">${deP(s.pts)} P.</span></label>`;}).join("")}</div>`;}
+      h+=`</div>`;});
+    h+=`</section>`;});
+  return h;
+}
+function auswertung(V,schritt){
+  clearInterval(uhr);const E=auswerten(V);
+  let h="";
+  if(schritt===1){
+    h+=`<section class="card"><h2 style="margin:0">Schritt 1: Korrigiere deine Rechenwege</h2><p class="frage" style="font-weight:400">${V.zeit?"Die Zeit ist abgelaufen – deine Arbeit wurde abgegeben. ":""}Die Ergebnisse hat der Computer schon geprüft. Vergleiche jetzt deine Rechenwege und Antwortsätze mit der Musterlösung und hake ab, was bei dir stimmt. Sei ehrlich – sonst stimmt die Prognose nicht!</p><div class="zstand" id="zstand"></div></section>`;
+    h+=korrHTML(V,false);
+    h+=`<div class="bossrow noprint"><button class="btn gold" id="fertig">Fertig – zur Auswertung</button></div>`;
+    app.innerHTML=h;
+    const upd=()=>{const e=auswerten(V);document.getElementById("zstand").innerHTML=`Zwischenstand: <b>${deP(e.p1+e.p2)} von ${e.max} Punkten</b>${e.z?` + ${deP(e.z)} Zusatzpunkte`:""}`;};
+    app.querySelectorAll("[data-s]").forEach(c=>c.addEventListener("change",()=>{V.selbst[c.dataset.s]=c.checked;speichereVersuch(V);upd();}));
+    upd();
+    document.getElementById("fertig").onclick=()=>{speichereVersuch(V);auswertung(V,2);};
+    window.scrollTo(0,0);return;}
+  T=ladeJ(TKEY,{stars:{},lehrer:false});T.stars=T.stars||{};
+  const need=NEED[V.lh];
+  const liste=ALLE.filter(id=>E.proSpiel[id]&&E.proSpiel[id].m>0).map(id=>{const e=E.proSpiel[id];return Object.assign({q:e.p/e.m,p:e.p,m:e.m},SPIEL[id]);}).sort((a,b)=>a.q-b.q);
+  const ampel=q=>q>=0.8?"gruen":q>=0.5?"gelb":"rot";
+  h+=`<section class="card ergebnis"><div class="ekopf"><div><div class="etag">Probearbeit · ${LHname[V.lh]} · ${V.datum}</div><h2>Deine Auswertung</h2>
+    <div class="epkt"><b>${deP(E.p1+E.p2)}</b> von ${E.max} Punkten${E.z?` <span class="zp">+ ${deP(E.z)} Zusatzpunkte</span>`:""}</div>
+    <div class="teilp">Teil 1: ${deP(E.p1)} von 10 P. · Teil 2: ${deP(E.p2)} von ${E.max-10} P. · ${Math.round(E.pz)} %</div></div>
+    <div class="notebox n${E.note}"><small>Prognose</small><b>${E.note}</b></div></div>
+    <p class="klein">Die Note ist nur eine Prognose: ab 91,5 % Note 1, ab 80 % Note 2, ab 60 % Note 3, ab 45 % Note 4, ab 25 % Note 5. Zusatzpunkte zählen mit.</p></section>`;
+  h+=`<section class="card"><h2 style="margin:0">Das solltest du noch üben</h2><p class="klein">Rot zuerst, dann Gelb. Für ${LHname[V.lh]} brauchst du in jedem Spiel ${sternR(need,need)}.</p><div class="empf">`;
+  const zuUeben=liste.filter(x=>x.q<0.8);
+  if(!zuUeben.length)h+=`<div class="emp gruen"><span class="amp"></span><div><b>Super! 🦊</b> In allen Spielen hast du mindestens 80 % geschafft. Hol dir im Trainer Bonussterne oder probier das Master-Level.</div></div>`;
+  zuUeben.forEach(x=>{const s=stars(x.id);h+=`<div class="emp ${ampel(x.q)}"><span class="amp"></span><div><b>Spiel ${x.nr} „${x.name}“</b> <span class="klein">(Level ${x.lv} ${x.lvname}) · ${deP(x.p)} von ${deP(x.m)} P.</span><br>${s<need?`Du hast dort ${sternR(s,3)} – spiele, bis du ${sternR(need,3)} hast.`:(s>=3?`Du hast dort schon ${sternR(s,3)}. Spiele trotzdem noch eine Runde – das bringt Bonussterne.`:`Du hast dort schon ${sternR(s,3)}. Spiele trotzdem noch eine Runde zum Wiederholen.`)}</div></div>`;});
+  h+=`</div>`;
+  const gut=liste.filter(x=>x.q>=0.8);
+  if(gut.length)h+=`<details class="gutliste"><summary>Das sitzt schon (${gut.length} Spiele)</summary>${gut.map(x=>`<div class="emp gruen"><span class="amp"></span><div>Spiel ${x.nr} „${x.name}“ · ${deP(x.p)} von ${deP(x.m)} P.</div></div>`).join("")}</details>`;
+  h+=`<div class="bossrow noprint"><a class="btn" href="../">Zum Trainer</a></div></section>`;
+  if(E.hints.length){const uniq=[];E.hints.forEach(x=>{if(!uniq.some(u=>u.h===x.h))uniq.push(x);});
+    h+=`<section class="card"><h2 style="margin:0">Diese Fehler sind dir passiert</h2>${uniq.map(x=>`<div class="hint">💡 <b>${x.titel}:</b> ${x.h}</div>`).join("")}</section>`;}
+  h+=`<div class="bossrow noprint"><button class="btn gold" id="druck">🖨 Auswertung drucken</button><button class="btn hell" id="korr">Rechenwege nochmal ansehen</button><button class="btn hell" id="neu">Zur Startseite</button></div>`;
+  h+=`<details class="alle"><summary class="noprint">Alle Aufgaben mit Lösungen</summary>${korrHTML(V,true)}</details>`;
+  app.innerHTML=h;
+  document.getElementById("druck").onclick=()=>{const d=app.querySelector("details.alle");if(d)d.open=true;window.print();};
+  document.getElementById("korr").onclick=()=>auswertung(V,1);
+  document.getElementById("neu").onclick=start;
+  window.scrollTo(0,0);
+}
+
+start();
+
+})();
+</script>
+</body></html>
