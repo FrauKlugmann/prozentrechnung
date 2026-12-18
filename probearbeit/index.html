@@ -254,6 +254,12 @@ details.gutliste summary{color:#1b7a3e}
 .mbox{background:#fff;color:#111;border-radius:20px;padding:20px 24px;max-width:460px;font-size:1.1rem}
 .mbox p{margin:0 0 6px}
 .btn.grau{background:#e4e4ee;color:#1b2559;box-shadow:0 5px 0 #b9b9c8}
+
+.okbtn{font:inherit;font-size:.95rem;font-weight:800;cursor:pointer;border:0;border-radius:999px;padding:8px 14px;background:#00a97e;color:#fff;box-shadow:0 3px 0 #00694e;min-height:40px;touch-action:manipulation}
+.okbtn.fest{background:#e4e4ee;color:#1b2559;box-shadow:0 3px 0 #b9b9c8}
+input.eing.fest{background:#eef0f8;border-color:#8a90b5;color:#1b2559}
+.wahl.blink{animation:blink .9s}
+@keyframes blink{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 4px #ffd54a;border-radius:12px}}
 </style></head><body>
 <svg id="himmel" aria-hidden="true"></svg>
 <div class="wrap">
@@ -624,8 +630,7 @@ function a6(lh){
       loes:ns.map((n,i)=>`${u.k[i]}: ${fr(n,N)} = ${de(n/N*100,2)} %, ${de(n/N*100,2)} · 3,6° ≈ ${wk[i]}°`).join("<br>")});}
   /* b) ablesen */
   const vb=pick(["streifen","kreis"]);
-  if(vb==="streifen"){const L=pick([5,8]);const N=pick(L===5?[40,60,80]:[40,80,120]);let segs;
-    if(L===5)segs=pick([[2,1.5,1.5],[1,2.5,1.5],[1.5,1,2.5]]);else segs=pick([[2,4,2],[3,2,3],[4,1,3]]);
+  if(vb==="streifen"){const L=10;const N=pick([40,60,80,120]);const segs=pick([[4,3.5,2.5],[3,5,2],[2.5,4.5,3],[3.5,4,2.5],[4.5,2,3.5],[1.5,6,2.5]]);
     const namen=["Fußball","Schwimmen","Tanzen"];const ps=segs.map(s=>s/L*100);
     const sv=`<svg viewBox="0 0 470 90" class="streifen"><g>${(()=>{let x=15,o="";const sc=440/L;const col=["#7fd3e6","#ffb347","#b9e28c"];segs.forEach((s,i)=>{o+=`<rect x="${x}" y="15" width="${s*sc}" height="34" fill="${col[i]}" stroke="#1b2559" stroke-width="2"/><text x="${x+s*sc/2}" y="37" text-anchor="middle" font-size="14" font-weight="700">${namen[i]}</text>`;x+=s*sc;});for(let i=0;i<=L*2;i++){const xx=15+i*sc/2;o+=`<line x1="${xx}" y1="52" x2="${xx}" y2="${i%2?58:62}" stroke="#1b2559" stroke-width="1.5"/>${i%2?"":`<text x="${xx}" y="78" text-anchor="middle" font-size="13">${i/2}</text>`}`;}return o;})()}</g><text x="455" y="88" text-anchor="end" font-size="11">Länge in cm</text></svg>`;
     teile.push({lab:"b)",text:`${N} Kinder wurden nach ihrem Lieblingssport gefragt. Das Streifendiagramm ist ${L} cm lang. Lies ab und berechne die Anzahl der Kinder für ${namen[0]} und ${namen[2]}.`,svg:sv,
@@ -718,7 +723,7 @@ function frage(text,ja,neinText){const d=document.createElement("div");d.classNa
 /* ---------- Startseite ---------- */
 function start(){
   clearInterval(uhr);T=ladeJ(TKEY,{stars:{},lehrer:false});T.stars=T.stars||{};
-  let h=`<p class="sub">Deine Generalprobe für die Klassenarbeit: Teil 1 ohne Taschenrechner (10 Minuten), Teil 2 mit Taschenrechner und Tafelwerk (45 Minuten). Jedes Mal kommen neue Aufgaben. Ob du richtig liegst, erfährst du erst bei der Auswertung. Rechenwege und Antwortsätze schreibst du wie in der echten Arbeit auf Papier oder in deinen Hefter – eingetippt wird nur das Ergebnis.</p>`;
+  let h=`<p class="sub">Deine Generalprobe für die Klassenarbeit: Teil 1 ohne Taschenrechner (10 Minuten), Teil 2 mit Taschenrechner und Tafelwerk (45 Minuten). Jedes Mal kommen neue Aufgaben. Ob du richtig liegst, erfährst du erst bei der Auswertung. Rechenwege und Antwortsätze schreibst du wie in der echten Arbeit auf Papier oder in deinen Hefter – eingetippt wird nur das Ergebnis. Nach jedem Ergebnis tippst du auf <b>OK ➜</b> (oder Enter): Dann ist das Feld gesichert und es geht automatisch zum nächsten Feld. Mit <b>✎ ändern</b> kannst du es wieder öffnen.</p>`;
   if(P.lauf)h+=`<section class="lv aktiv"><div class="lvkopf"><div><div class="tag">ANGEFANGEN</div><h2>Deine Probearbeit läuft noch</h2><div class="klein">${LHname[P.lauf.lh]} · Teil ${P.lauf.teil}. Die Uhr läuft weiter.</div></div></div><div class="bossrow"><button class="btn gold" id="weiter">Weiterschreiben</button><button class="btn hell" id="verwerfen">Verwerfen</button></div></section>`;
   h+=`<div class="lhwahl">`;
   for(const lh of [1,2,3]){const o=offenFuer(lh),m=maxPunkte(lh),g=geschafft(lh);
@@ -750,8 +755,10 @@ function itemHTML(it,k,val,korr){
   const dis=korr?"disabled":"";const v=val==null?"":val;
   let mark="";if(korr){mark=korr.html;}
   if(it.typ==="num"){
-    const inp=`<input class="eing ${korr?korr.cls:""}" inputmode="decimal" autocomplete="off" data-k="${k}" value="${String(v).replace(/"/g,"&quot;")}" ${dis} aria-label="Ergebnis">`;
-    const feld=it.bruch?`<span class="fr"><span>${inp}</span><span>${it.bruch}</span></span>`:inp+(it.unit?` <span class="einh">${it.unit}</span>`:"")+(it.post?` ${it.post}`:"");
+    const fest=!korr&&P.lauf&&P.lauf.fest&&P.lauf.fest[k];
+    const inp=`<input class="eing ${korr?korr.cls:""} ${fest?"fest":""}" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-k="${k}" value="${String(v).replace(/"/g,"&quot;")}" ${dis} ${fest?"readonly":""} aria-label="Ergebnis">`;
+    const ok=korr?"":`<button type="button" class="okbtn ${fest?"fest":""}" data-ok="${k}">${fest?"✎ ändern":"OK ➜"}</button>`;
+    const feld=(it.bruch?`<span class="fr"><span>${inp}</span><span>${it.bruch}</span></span>`:inp+(it.unit?` <span class="einh">${it.unit}</span>`:"")+(it.post?` ${it.post}`:""))+ok;
     if(it.inline)return `<div class="item"><div class="zeile">${it.pre} ${feld}${mark}</div></div>`;
     return `<div class="item"><div class="itext">${it.pre}</div>${it.svg?`<div class="fig">${it.svg}</div>`:""}<div class="zeile">${it.lbl?it.lbl+" ":""}${feld}${mark}</div></div>`;}
   if(it.inline){return `<div class="item"><div class="zeile">${it.pre}<select data-k="${k}" ${dis} class="${korr?korr.cls:""}"><option value=""> ? </option>${it.opts.map((o,i)=>`<option value="${i}" ${String(v)===String(i)?"selected":""}>${o}</option>`).join("")}</select>${it.post||""}${mark}</div></div>`;}
@@ -775,9 +782,17 @@ function arbeit(){
     h+=`</section>`;});
   h+=`<div class="bossrow noprint">${teil===1?`<button class="btn gold" id="ab1">Teil 1 abgeben – jetzt Taschenrechner nehmen</button>`:`<button class="btn gold" id="ab2">Probearbeit abgeben</button>`}</div>`;
   app.innerHTML=h;
-  app.querySelectorAll("input.eing").forEach(i=>i.addEventListener("input",()=>{if(i.value.includes("*"))i.value=i.value.replace(/\*/g,"·");L.antw[i.dataset.k]=i.value;save();}));
-  app.querySelectorAll("select").forEach(s=>s.addEventListener("change",()=>{L.antw[s.dataset.k]=s.value;save();}));
-  app.querySelectorAll(".wbtn").forEach(b=>b.addEventListener("click",()=>{L.antw[b.dataset.k]=b.dataset.o;save();app.querySelectorAll(`.wbtn[data-k="${b.dataset.k}"]`).forEach(x=>x.classList.toggle("gew",x===b));}));
+  L.fest=L.fest||{};
+  const felder=()=>[...app.querySelectorAll("input.eing,select,.wahl")];
+  const weiter=el=>{const f=felder();const i=f.indexOf(el);for(let j=i+1;j<f.length;j++){const n=f[j];if(n.tagName==="INPUT"&&n.readOnly)continue;n.scrollIntoView({block:"center",behavior:"smooth"});
+      if(n.classList.contains("wahl")){n.classList.add("blink");setTimeout(()=>n.classList.remove("blink"),900);if(document.activeElement)document.activeElement.blur();}else n.focus({preventScroll:true});return;}
+    if(document.activeElement)document.activeElement.blur();const ab=document.getElementById("ab1")||document.getElementById("ab2");if(ab)ab.scrollIntoView({block:"center",behavior:"smooth"});};
+  const festmachen=(i,an)=>{const b=app.querySelector(`[data-ok="${i.dataset.k}"]`);L.fest[i.dataset.k]=an;save();i.readOnly=an;i.classList.toggle("fest",an);if(b){b.classList.toggle("fest",an);b.textContent=an?"✎ ändern":"OK ➜";}};
+  app.querySelectorAll("input.eing").forEach(i=>{i.addEventListener("input",()=>{if(i.value.includes("*"))i.value=i.value.replace(/\*/g,"·");L.antw[i.dataset.k]=i.value;save();});
+    i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!i.readOnly)festmachen(i,true);weiter(i);}});});
+  app.querySelectorAll(".okbtn").forEach(b=>b.addEventListener("click",()=>{const i=app.querySelector(`input.eing[data-k="${b.dataset.ok}"]`);if(i.readOnly){festmachen(i,false);i.focus();i.select();}else{festmachen(i,true);weiter(i);}}));
+  app.querySelectorAll("select").forEach(s=>s.addEventListener("change",()=>{L.antw[s.dataset.k]=s.value;save();if(s.value!=="")weiter(s);}));
+  app.querySelectorAll(".wbtn").forEach(b=>b.addEventListener("click",()=>{L.antw[b.dataset.k]=b.dataset.o;save();app.querySelectorAll(`.wbtn[data-k="${b.dataset.k}"]`).forEach(x=>x.classList.toggle("gew",x===b));weiter(b.closest(".wahl"));}));
   app.querySelectorAll("[data-laut]").forEach(b=>b.addEventListener("click",()=>{const [ai,ti]=b.dataset.laut.split("-").map(Number);vorlesen(L.aufgaben[ai].teile[ti].text);}));
   document.getElementById("abbr").onclick=()=>frage("Probearbeit abbrechen? Deine Eingaben gehen verloren.",()=>{P.lauf=null;save();start();});
   const b1=document.getElementById("ab1");if(b1)b1.onclick=()=>frage("Teil 1 abgeben? Danach kannst du Teil 1 nicht mehr ändern.",teil2);
