@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Probearbeit Prozentrechnung</title>
+<meta name="claude:search" content="Probeklassenarbeit zur Prozentrechnung für Klasse 7 in drei Anspruchsniveaus. Schüler schreiben Teil 1 ohne und Teil 2 mit Taschenrechner auf Zeit, korrigieren ihre Rechenwege selbst anhand von Musterlösungen und erhalten eine Notenprognose mit Ampel und Übungsempfehlungen für den Trainer. Dunkles Shopping-Mall-Design mit weißen Aufgabenkarten.">
 <link rel="apple-touch-icon" href="https://frauklugmann.github.io/trainer/apple-touch-icon.png">
 <style>
 /* Layout: Levelspiel in der Shopping-Mall am Abend. Startseite = Level-Pfad, Spielfeld = weiße Aufgabenkarte, Sterne fliegen zum Zähler oben */
@@ -248,6 +249,11 @@ input.eing{background:#fff;color:#111;border:2.5px solid #1b2559;border-radius:1
 .loes .glg{margin:6px 0}
 details.gutliste summary{color:#1b7a3e}
 .hk input{accent-color:#1b7a3e}
+
+.modal{position:fixed;inset:0;background:rgba(10,5,25,.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.mbox{background:#fff;color:#111;border-radius:20px;padding:20px 24px;max-width:460px;font-size:1.1rem}
+.mbox p{margin:0 0 6px}
+.btn.grau{background:#e4e4ee;color:#1b2559;box-shadow:0 5px 0 #b9b9c8}
 </style></head><body>
 <svg id="himmel" aria-hidden="true"></svg>
 <div class="wrap">
@@ -707,6 +713,8 @@ const LHname={1:"Lernhaus 1",2:"Lernhaus 2",3:"Lernhaus 3"};
 const maxPunkte=lh=>({t1:10,t2:lh===3?20:30,z:2});
 let uhr=null;
 
+function frage(text,ja,neinText){const d=document.createElement("div");d.className="modal";d.innerHTML=`<div class="mbox"><p>${text}</p><div class="bossrow"><button class="btn gold" data-m="ja">Ja</button>${neinText===null?"":`<button class="btn grau" data-m="nein">${neinText||"Nein"}</button>`}</div></div>`;document.body.appendChild(d);
+  d.querySelector('[data-m="ja"]').onclick=()=>{d.remove();ja();};const n=d.querySelector('[data-m="nein"]');if(n)n.onclick=()=>d.remove();}
 /* ---------- Startseite ---------- */
 function start(){
   clearInterval(uhr);T=ladeJ(TKEY,{stars:{},lehrer:false});T.stars=T.stars||{};
@@ -728,7 +736,7 @@ function start(){
   app.innerHTML=h;
   app.querySelectorAll("[data-start]").forEach(b=>b.addEventListener("click",()=>neueArbeit(+b.dataset.start)));
   const w=document.getElementById("weiter");if(w)w.onclick=arbeit;
-  const vw=document.getElementById("verwerfen");if(vw)vw.onclick=()=>{if(confirm("Angefangene Probearbeit wirklich verwerfen?")){P.lauf=null;save();start();}};
+  const vw=document.getElementById("verwerfen");if(vw)vw.onclick=()=>frage("Angefangene Probearbeit wirklich verwerfen?",()=>{P.lauf=null;save();start();});
   const l=document.getElementById("letzte");if(l)l.onclick=()=>auswertung(P.letzte,2);
   document.getElementById("codeok").onclick=()=>{const c=document.getElementById("code").value.trim();if(codeHash(c)===CODE_H){P.lehrer=true;save();start();}else document.getElementById("codemsg").textContent="Der Code stimmt nicht.";};
   const sp=document.getElementById("sperr");if(sp)sp.onclick=()=>{P.lehrer=false;save();start();};
@@ -771,15 +779,15 @@ function arbeit(){
   app.querySelectorAll("select").forEach(s=>s.addEventListener("change",()=>{L.antw[s.dataset.k]=s.value;save();}));
   app.querySelectorAll(".wbtn").forEach(b=>b.addEventListener("click",()=>{L.antw[b.dataset.k]=b.dataset.o;save();app.querySelectorAll(`.wbtn[data-k="${b.dataset.k}"]`).forEach(x=>x.classList.toggle("gew",x===b));}));
   app.querySelectorAll("[data-laut]").forEach(b=>b.addEventListener("click",()=>{const [ai,ti]=b.dataset.laut.split("-").map(Number);vorlesen(L.aufgaben[ai].teile[ti].text);}));
-  document.getElementById("abbr").onclick=()=>{if(confirm("Probearbeit abbrechen? Deine Eingaben gehen verloren.")){P.lauf=null;save();start();}};
-  const b1=document.getElementById("ab1");if(b1)b1.onclick=()=>{if(confirm("Teil 1 abgeben? Danach kannst du Teil 1 nicht mehr ändern."))teil2();};
-  const b2=document.getElementById("ab2");if(b2)b2.onclick=()=>{if(confirm("Probearbeit jetzt abgeben?"))abgabe(false);};
+  document.getElementById("abbr").onclick=()=>frage("Probearbeit abbrechen? Deine Eingaben gehen verloren.",()=>{P.lauf=null;save();start();});
+  const b1=document.getElementById("ab1");if(b1)b1.onclick=()=>frage("Teil 1 abgeben? Danach kannst du Teil 1 nicht mehr ändern.",teil2);
+  const b2=document.getElementById("ab2");if(b2)b2.onclick=()=>frage("Probearbeit jetzt abgeben?",()=>abgabe(false));
   clearInterval(uhr);tick();uhr=setInterval(tick,1000);window.scrollTo(0,0);
 }
 function tick(){const L=P.lauf;if(!L){clearInterval(uhr);return;}
   const rest=L.teil===1?T1_SEK-(Date.now()-L.t1)/1000:T2_SEK-(Date.now()-L.t2)/1000;
   const u=document.getElementById("uhr");if(u){u.textContent="⏱ noch "+mmss(rest);u.classList.toggle("zuviel",rest<=300);}
-  if(rest<=0){if(L.teil===1){alert("Die Zeit für Teil 1 ist um. Jetzt geht es mit dem Taschenrechner weiter.");teil2();}else{abgabe(true);}}}
+  if(rest<=0){if(L.teil===1){teil2();frage("Die Zeit für Teil 1 ist um. Jetzt geht es mit dem Taschenrechner weiter.",()=>{},null);}else{abgabe(true);}}}
 function teil2(){const L=P.lauf;L.teil=2;L.t2=Date.now();save();arbeit();}
 
 /* ---------- Bewerten ---------- */
@@ -870,7 +878,7 @@ function auswertung(V,schritt){
   h+=`<div class="bossrow noprint"><button class="btn gold" id="druck">🖨 Auswertung drucken</button><button class="btn hell" id="korr">Rechenwege nochmal ansehen</button><button class="btn hell" id="neu">Zur Startseite</button></div>`;
   h+=`<details class="alle"><summary class="noprint">Alle Aufgaben mit Lösungen</summary>${korrHTML(V,true)}</details>`;
   app.innerHTML=h;
-  document.getElementById("druck").onclick=()=>{const d=app.querySelector("details.alle");if(d)d.open=true;window.print();};
+  document.getElementById("druck").onclick=()=>{const d=app.querySelector("details.alle");if(d)d.open=true;try{window.print();}catch(e){}};
   document.getElementById("korr").onclick=()=>auswertung(V,1);
   document.getElementById("neu").onclick=start;
   window.scrollTo(0,0);
