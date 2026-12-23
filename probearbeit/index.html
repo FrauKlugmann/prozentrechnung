@@ -680,9 +680,26 @@ function zusatz(lh){
     loes:`A: 12 · ${eur(a)} = ${eur(A)}<br>B: ${mon} · ${eur(b*(1-r/100))} + ${12-mon} · ${eur(b)} = ${eur(B)}<br>Vertrag ${g} ist günstiger, um ${eur(Math.abs(A-B))}: ${XL(`${eurZ(Math.abs(A-B))} · 100`,eurZ(Math.max(A,B)),"≈ "+de(p,1))} %`}]};
 }
 
+/* Teil 2 dauert 35 Minuten (ganze Arbeit 45 Minuten) und hat in allen Lernhäusern 20 Punkte – wie die echte Arbeit */
+function kuerze(lh,t2){
+  if(lh===3)return t2;
+  const nur=(i,labs)=>{const t=t2[i].teile.filter(x=>labs.includes(x.lab));if(t.length===1)t[0].lab="";t2[i].teile=t;};
+  nur(0,["b)"]);{const t=t2[0].teile[0];const n=t.loes.split("<br>");t.items=t.items.slice(0,2);t.loes=n.slice(0,2).join("<br>");
+    t.text=t.items.every(x=>x.typ==="num")?"Rechne um.":t.items.every(x=>x.typ==="sel")?"Setze <, > oder = ein.":"Rechne um bzw. setze <, > oder = ein.";}
+  if(lh===1){nur(1,["b)"]);nur(2,["b)"]);nur(3,["b)"]);nur(6,["b)"]);}
+  else{nur(1,["a)"]);nur(3,["a)"]);}
+  nur(5,["a)"]);
+  {const t=t2[5].teile[0],erste=t.items.shift();const name=erste.pre.replace(/:$/,"");
+   t.text+=` „${name}“ ist schon fertig: ${de(erste.ans)}°.`;
+   if(lh===1)t.items.forEach(i=>{i.pts=1;});
+   else{t.gruppe=2;t.items.forEach(i=>{i.pts=0;});t.text+=" (Alle richtig: 2 P., ein Fehler: 1 P.)";}}
+  return t2;
+}
+
 function erzeugeArbeit(lh){
   const t1=[t1a(lh),t1b(lh),t1c(lh)];
-  const t2=lh===3?[a1(lh),a2(lh),a3(lh),a4(lh),a5(lh),a6(lh)]:[a1(lh),a2(lh),a3(lh),a4(lh),a5(lh),a6(lh),a7(lh)];
+  let t2=lh===3?[a1(lh),a2(lh),a3(lh),a4(lh),a5(lh),a6(lh)]:[a1(lh),a2(lh),a3(lh),a4(lh),a5(lh),a6(lh),a7(lh)];
+  t2=kuerze(lh,t2);
   t2.push(zusatz(lh));
   return t1.concat(t2);
 }
@@ -690,7 +707,7 @@ function erzeugeArbeit(lh){
 
 /* ================= Probearbeit Prozentrechnung · Oberfläche ================= */
 const TKEY="trainer-prozentrechnung-v1", PKEY="probearbeit-prozent-v1", CODE_H=1428710757;
-const T1_SEK=10*60, T2_SEK=45*60;
+const T1_SEK=10*60, T2_SEK=35*60;
 const NEED={1:3,2:2,3:1};
 const LEVELS=[
  {nr:1,name:"Grundbegriffe",spiele:[["1a","1-1","Umwandeln und Erweitern"],["1b","1-2","Prozent und Promille"],["1c","1-3","G, W und p % erkennen"],["1d","1-4","Prozentwert im Kopf"]]},
@@ -715,7 +732,9 @@ const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%6
 const deP=x=>de(Math.round(x*2)/2,1);
 const noteVon=pz=>pz>=91.5?1:pz>=80?2:pz>=60?3:pz>=45?4:pz>=25?5:6;
 const LHname={1:"Lernhaus 1",2:"Lernhaus 2",3:"Lernhaus 3"};
-const maxPunkte=lh=>({t1:10,t2:lh===3?20:30,z:2});
+const maxPunkte=lh=>({t1:10,t2:20,z:2});
+/* ältere gespeicherte Arbeiten (10 + 30 P.) weiter richtig auswerten */
+const maxVon=V=>V.aufgaben.filter(a=>!a.zusatz).reduce((s,a)=>s+a.teile.reduce((q,t)=>q+teilPunkte(t),0),0);
 let uhr=null;
 
 function frage(text,ja,neinText){const d=document.createElement("div");d.className="modal";d.innerHTML=`<div class="mbox"><p>${text}</p><div class="bossrow"><button class="btn gold" data-m="ja">Ja</button>${neinText===null?"":`<button class="btn grau" data-m="nein">${neinText||"Nein"}</button>`}</div></div>`;document.body.appendChild(d);
@@ -723,7 +742,7 @@ function frage(text,ja,neinText){const d=document.createElement("div");d.classNa
 /* ---------- Startseite ---------- */
 function start(){
   clearInterval(uhr);T=ladeJ(TKEY,{stars:{},lehrer:false});T.stars=T.stars||{};
-  let h=`<p class="sub">Deine Generalprobe für die Klassenarbeit: Teil 1 ohne Taschenrechner (10 Minuten), Teil 2 mit Taschenrechner und Tafelwerk (45 Minuten). Jedes Mal kommen neue Aufgaben. Ob du richtig liegst, erfährst du erst bei der Auswertung. Rechenwege und Antwortsätze schreibst du wie in der echten Arbeit auf Papier oder in deinen Hefter – eingetippt wird nur das Ergebnis. Nach jedem Ergebnis tippst du auf <b>OK ➜</b> (oder Enter): Dann ist das Feld gesichert und es geht automatisch zum nächsten Feld. Mit <b>✎ ändern</b> kannst du es wieder öffnen.</p>`;
+  let h=`<p class="sub">Deine Generalprobe für die Klassenarbeit: Teil 1 ohne Taschenrechner (10 Minuten), Teil 2 mit Taschenrechner und Tafelwerk (35 Minuten), zusammen also 45 Minuten. Jedes Mal kommen neue Aufgaben. Ob du richtig liegst, erfährst du erst bei der Auswertung. Rechenwege und Antwortsätze schreibst du wie in der echten Arbeit auf Papier oder in deinen Hefter – eingetippt wird nur das Ergebnis. Nach jedem Ergebnis tippst du auf <b>OK ➜</b> (oder Enter): Dann ist das Feld gesichert und es geht automatisch zum nächsten Feld. Mit <b>✎ ändern</b> kannst du es wieder öffnen.</p>`;
   if(P.lauf)h+=`<section class="lv aktiv"><div class="lvkopf"><div><div class="tag">ANGEFANGEN</div><h2>Deine Probearbeit läuft noch</h2><div class="klein">${LHname[P.lauf.lh]} · Teil ${P.lauf.teil}. Die Uhr läuft weiter.</div></div></div><div class="bossrow"><button class="btn gold" id="weiter">Weiterschreiben</button><button class="btn hell" id="verwerfen">Verwerfen</button></div></section>`;
   h+=`<div class="lhwahl">`;
   for(const lh of [1,2,3]){const o=offenFuer(lh),m=maxPunkte(lh),g=geschafft(lh);
@@ -831,7 +850,7 @@ function auswerten(V){
       t.items.forEach((it,ii)=>{if(!it.spiel)return;const e=proSpiel[it.spiel]||(proSpiel[it.spiel]={p:0,m:0});const m=t.gruppe?t.gruppe/t.items.length:it.pts;e.m+=m;e.p+=t.gruppe?(res[ii].st==="ok"?m:0):res[ii].p;});
       t.selbst.forEach((s,si)=>{if(!s.spiel)return;const e=proSpiel[s.spiel]||(proSpiel[s.spiel]={p:0,m:0});e.m+=s.pts;if(V.selbst[`${ai}-${ti}-s${si}`])e.p+=s.pts;});}
   }));
-  const r2=x=>Math.round(x*2)/2;p1=r2(p1);p2=r2(p2);z=r2(z);const m=maxPunkte(V.lh);const max=m.t1+m.t2;const pz=Math.min(100,(p1+p2+z)/max*100);
+  const r2=x=>Math.round(x*2)/2;p1=r2(p1);p2=r2(p2);z=r2(z);const max=Math.round(maxVon(V));const pz=Math.min(100,(p1+p2+z)/max*100);
   return {p1,p2,z,max,pz,note:noteVon(pz),proSpiel,hints};
 }
 
